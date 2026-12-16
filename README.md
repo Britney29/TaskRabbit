@@ -59,10 +59,10 @@ Tasks are organized into four sections:
 - **Notes and links**: URLs in task text are converted to clickable links automatically.
 - **Analytics**: Charts for completion trends, priority distribution, and the age of open
   tasks.
-- **Themes**: Eight built-in themes: four light (Meadow, Sky, Fire, Lavender) and four
-  dark (Forest, Ocean, Ember, Grape). Ember and Grape are the dark counterparts to Fire
-  and Lavender. Text colors are adjusted automatically so every theme meets a 4.5:1
-  contrast ratio. Meadow uses dark green header text on a slightly lighter header bar.
+- **Themes**: Ten built-in themes in light/dark pairs: Meadow / Forest (green), Sky / Ocean
+  (blue), Fire / Ember (orange), Lavender / Grape (purple), and Rose / Ruby (pink-red).
+  Text colors are adjusted automatically so every theme meets a 4.5:1 contrast ratio.
+  Meadow uses dark green header text on a slightly lighter header bar.
 - **Colorblind mode**: Settings → Display → Colorblind Mode switches priority and due-date
   colors to the Okabe-Ito palette, which stays distinct for red-green and blue-yellow
   colorblindness.
