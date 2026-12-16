@@ -30,7 +30,7 @@ Tasks are organized into four sections:
 | **Daily**      | Recurring items. Checkboxes reset automatically at the start of each day. Completed items are hidden until you choose **Show completed**. |
 | **All Tasks**  | The primary task list.                                                       |
 | **Long Term**  | Larger efforts kept separate from the primary list.                          |
-| **Waiting On** | Items blocked on someone else. Displays elapsed wait time, highlighted amber at 4 days and red at 8 days by default (adjustable). |
+| **Waiting On** | Items blocked on someone else. Displays elapsed wait time, highlighted amber at 3 days and red at 7 days by default (adjustable). |
 
 ### Features
 
@@ -70,8 +70,8 @@ Tasks are organized into four sections:
   in 1px steps (10–28px, default 15px) with a live preview. Subtasks are 2px smaller.
 - **Age chip colors**: Each task shows how old it is (Waiting On: how long it has been
   waiting). Settings → Display → Age Chip Colors sets, in days, when that chip turns amber
-  and then red, separately for All Tasks & Long Term and for Waiting On (default 4 and
-  8 days). Red can never come before amber.
+  and then red, separately for All Tasks & Long Term and for Waiting On (default 3 and
+  7 days). Red can never come before amber.
 - **Responsive layout**: Three columns on large screens, a tighter three-column layout on
   laptop-size screens (1600px and below), and a single column below 900px.
 - **Clear completed**: Records completed tasks for analytics, removes them from the list,

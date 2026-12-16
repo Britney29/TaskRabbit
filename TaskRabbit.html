@@ -460,7 +460,7 @@ let S = {
   priorityColors: { urgent:'#fa5252', high:'#fd7e14', medium:'#40c057', low:'#9b7bc4' },
   taskFontSize: 15,
   // Days before a task's age chip turns amber (warn) and red (alert).
-  ageThresholds: { main: { warn: 4, alert: 8 }, waiting: { warn: 4, alert: 8 } },
+  ageThresholds: { main: { warn: 3, alert: 7 }, waiting: { warn: 3, alert: 7 } },
 };
 
 // Tracks which tags are selected in the add forms (not persisted)
@@ -493,6 +493,14 @@ function loadState() {
       // Migrate: rename sortBy values
       if (S.sortBy === 'manual')  { S.sortBy = 'default'; migrated = true; }
       if (S.sortBy === 'created') { S.sortBy = 'newest';  migrated = true; }
+      // Migrate: the first version stored its 4 / 8 day defaults; move those to 3 / 7.
+      if (!saved.ageDefaultsV2) {
+        const old = s => s && s.warn === 4 && s.alert === 8;
+        ['main', 'waiting'].forEach(sec => {
+          if (S.ageThresholds && old(S.ageThresholds[sec])) S.ageThresholds[sec] = { warn: 3, alert: 7 };
+        });
+        migrated = true;
+      }
       if (migrated) saveState();
     }
   } catch(e) { console.error('Load error', e); }
@@ -518,6 +526,7 @@ function saveState() {
     priorityColors: S.priorityColors,
     taskFontSize: S.taskFontSize,
     ageThresholds: S.ageThresholds,
+    ageDefaultsV2: true,
   };
   localStorage.setItem(KEY, JSON.stringify(toSave));
   refreshTagFilter();
@@ -773,7 +782,7 @@ function fmtWaitingAge(isoStr) {
   return months === 1 ? '1 month' : `${months} months`;
 }
 
-const AGE_THRESHOLD_DEFAULTS = { warn: 4, alert: 8 };
+const AGE_THRESHOLD_DEFAULTS = { warn: 3, alert: 7 };
 
 // section: 'main' (All Tasks and Long Term) or 'waiting' (Waiting On)
 function ageThresholds(section) {
@@ -2577,7 +2586,7 @@ function renderSettingsContent() {
               <span style="color:var(--chip-overdue);font-weight:600">red</span> at ${num('alert','var(--chip-overdue)')} days
             </div>`;
           }).join('')}
-          <button class="btn-ghost btn-sm" onclick="resetAgeThresholds()" style="align-self:flex-start;margin-top:2px">Reset to defaults (4 / 8 days)</button>
+          <button class="btn-ghost btn-sm" onclick="resetAgeThresholds()" style="align-self:flex-start;margin-top:2px">Reset to defaults (3 / 7 days)</button>
         </div>
       </div>
       <div class="form-group" style="margin-top:16px">
