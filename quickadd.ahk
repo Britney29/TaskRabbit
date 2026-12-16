@@ -1,13 +1,13 @@
 ; TaskRabbit — Quick Add (AutoHotkey v2, Windows only)
 ; Alt+A → small native popup at the cursor. No browser window to look at:
-; the task is handed to tasks.html via URL params, which saves it and closes itself.
+; the task is handed to TaskRabbit.html via URL params, which saves it and closes itself.
 ;
 ; Requires AutoHotkey v2 (https://www.autohotkey.com/). Keep this file in the same
-; folder as tasks.html. This file is entirely optional — the app works without it.
+; folder as TaskRabbit.html. This file is entirely optional — the app works without it.
 
 #SingleInstance Force
 
-TasksFile := StrReplace(A_ScriptDir . "\tasks.html", "\", "/")
+TasksFile := StrReplace(A_ScriptDir . "\TaskRabbit.html", "\", "/")
 
 ; Chrome is preferred (its --app mode gives a chromeless window), Edge is the
 ; fallback so this keeps working on a machine without Chrome installed.
@@ -85,7 +85,7 @@ TAG_CHOICES := ["", "Work", "Home", "Errands", "Admin", "Someday"]
     url := "file:///" . TasksFile . "?add=1&text=" . UriEncode(text) . "&dest=" . destVal . "&priority=" . priVal
     if (tagsVal != "")
       url .= "&tags=" . UriEncode(tagsVal)
-    ; Open off-screen — tasks.html silently saves and closes itself
+    ; Open off-screen — TaskRabbit.html silently saves and closes itself
     Run '"' BrowserExe '" --app="' url '" --window-size=1,1 --window-position=-32000,-32000 --no-first-run'
     g.Destroy()
   }
@@ -105,7 +105,7 @@ ResolveBrowser() {
     if (p != "" && FileExist(p))
       return p
   }
-  MsgBox("Quick Add could not find Chrome or Edge.`n`nAdd a task directly in tasks.html instead, or edit ResolveBrowser() in quickadd.ahk to point at your browser.", "TaskRabbit Quick Add", "Icon!")
+  MsgBox("Quick Add could not find Chrome or Edge.`n`nAdd a task directly in TaskRabbit.html instead, or edit ResolveBrowser() in quickadd.ahk to point at your browser.", "TaskRabbit Quick Add", "Icon!")
   return ""
 }
 
