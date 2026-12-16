@@ -666,6 +666,8 @@ function applyReadableColors(theme, pc, darkTheme) {
     : { overdue: '#c92a2a', today: '#d96a1f', tomorrow: '#8a6d00' };
   // Tags sit on a light tint of their own color, so aim a little above 4.5:1.
   Object.entries(chipBase).forEach(([k, c]) => set('--chip-' + k, readableOn(c, [surface, surface2], 5)));
+  // Age chips with colors off sit on a tint of the accent, which costs some contrast.
+  set('--chip-accent', readableOn(theme['--accent'], [surface, surface2], 5.5));
 }
 
 function applyTheme() {
@@ -800,7 +802,8 @@ function ageThresholds(section) {
 function waitingAgeStyle(isoStr, section = 'waiting') {
   const days = Math.floor((Date.now() - new Date(isoStr).getTime()) / 86400000);
   const th = ageThresholds(section);
-  if (S.ageColors === false) return 'color:var(--text-muted);background:var(--surface2)';
+  // Colors off: the chip takes the theme's accent color instead of amber / red.
+  if (S.ageColors === false) return 'color:var(--chip-accent);background:color-mix(in srgb, var(--accent) 14%, transparent)';
   if (days >= th.alert) return 'color:var(--chip-overdue);background:rgba(201,42,42,0.11)';
   if (days >= th.warn)  return 'color:var(--chip-today);background:rgba(217,106,31,0.11)';
   return 'color:var(--text-muted);background:var(--surface2)';

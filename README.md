@@ -72,7 +72,8 @@ Tasks are organized into four sections:
   waiting). Settings → Display → Age Chip Colors sets, in days, when that chip turns amber
   and then red, separately for All Tasks, Long Term, and Waiting On (default 3 and
   7 days). Red can never come before amber. Unchecking **Color age chips** turns the
-  colors off everywhere; the chips still show each task's age in plain gray.
+  amber and red off everywhere; the chips then show each task's age in the theme's
+  accent color, shaded to stay readable.
 - **Responsive layout**: Three columns on large screens, a tighter three-column layout on
   laptop-size screens (1600px and below), and a single column below 900px.
 - **Clear completed**: Records completed tasks for analytics, removes them from the list,
