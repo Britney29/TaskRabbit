@@ -7,6 +7,11 @@ taskrabbit-backup-*.json
 # This pattern stays so a stale copy can't be committed.
 delorean-export.json
 
+# Optional rabbit sprite for the celebration animation. It is a licensed stock
+# image that may not be redistributed, so it stays on this computer only.
+# Without it the app simply shows confetti.
+rabbit.png
+
 # OS / editor noise
 Thumbs.db
 desktop.ini
