@@ -59,10 +59,10 @@ Tasks are organized into four sections:
 - **Notes and links**: URLs in task text are converted to clickable links automatically.
 - **Analytics**: Charts for completion trends, priority distribution, and the age of open
   tasks.
-- **Themes**: Seven built-in themes: Forest, Ocean, Sunset, Lavender, Midnight, Dark
-  Forest, and Dark Ocean. Text colors are adjusted automatically so every theme meets
-  a 4.5:1 contrast ratio. Forest uses dark green header text on a slightly lighter
-  header bar.
+- **Themes**: Seven built-in themes: four light (Meadow, Sky, Sunset, Lavender) and three
+  dark (Midnight, Dark Forest, Dark Ocean). Text colors are adjusted automatically so every
+  theme meets a 4.5:1 contrast ratio. Meadow uses dark green header text on a slightly
+  lighter header bar.
 - **Colorblind mode**: Settings → Display → Colorblind Mode switches priority and due-date
   colors to the Okabe-Ito palette, which stays distinct for red-green and blue-yellow
   colorblindness.
