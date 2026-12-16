@@ -34,7 +34,7 @@ body {
 /* ── Header ── */
 .header {
   position: sticky; top: 0;
-  background: var(--text-muted);
+  background: var(--header-bg, var(--text-muted));
   border-bottom: 1px solid var(--border);
   padding: 10px 20px;
   display: flex; align-items: center; gap: 10px;
@@ -42,12 +42,12 @@ body {
   box-shadow: 0 2px 8px rgba(0,0,0,.06);
 }
 .header-right { margin-left: auto; display: flex; gap: 8px; align-items: center; }
-.header .btn-ghost { color: var(--daily-text); border-color: rgba(255,255,255,0.35); }
-.header .btn-ghost:hover { background: rgba(255,255,255,0.12); color: var(--daily-text); }
+.header .btn-ghost { color: var(--header-fg); border-color: rgba(255,255,255,0.35); }
+.header .btn-ghost:hover { background: rgba(255,255,255,0.12); color: var(--header-fg); }
 /* ── Buttons ── */
 button { cursor: pointer; border: none; border-radius: var(--radius); font-family: inherit; font-size: 13px; padding: 6px 12px; transition: all .15s; line-height: 1.4; }
 button:hover { opacity: .88; }
-.btn-primary { background: var(--accent); color: var(--daily-text); font-weight: 600; }
+.btn-primary { background: var(--accent); color: var(--on-accent); font-weight: 600; }
 .btn-primary:hover { opacity: 1; filter: brightness(1.15); }
 .btn-ghost { background: transparent; color: var(--text-muted); border: 1px solid var(--border); }
 .btn-ghost:hover { background: var(--surface2); color: var(--text); opacity: 1; }
@@ -55,19 +55,19 @@ button:hover { opacity: .88; }
 .btn-sm { padding: 4px 8px; font-size: 12px; }
 .btn-icon { padding: 5px 7px; font-size: 14px; background: transparent; color: var(--text-muted); border-radius: 6px; }
 .btn-icon:hover { background: var(--surface2); color: var(--text); opacity: 1; }
-.btn-add-step { font-size: 17px; font-weight: 900; line-height: 1; color: var(--accent); padding: 2px 7px; }
-.btn-add-step:hover { color: var(--daily-text); background: var(--accent); }
-.btn-edit { font-size: 13px; color: var(--accent); padding: 2px 7px; -webkit-text-stroke: 0.5px var(--accent); }
-.btn-edit:hover { color: var(--daily-text); background: var(--accent); -webkit-text-stroke: 0.5px var(--daily-text); }
+.btn-add-step { font-size: 17px; font-weight: 900; line-height: 1; color: var(--accent-text); padding: 2px 7px; }
+.btn-add-step:hover { color: var(--on-accent); background: var(--accent); }
+.btn-edit { font-size: 13px; color: var(--accent-text); padding: 2px 7px; -webkit-text-stroke: 0.5px var(--accent-text); }
+.btn-edit:hover { color: var(--on-accent); background: var(--accent); -webkit-text-stroke: 0.5px var(--on-accent); }
 .btn-delete { font-size: 15px; font-weight: 700; color: var(--text-muted); }
-.btn-delete:hover { color: var(--daily-text); background: var(--urgent); }
+.btn-delete:hover { color: var(--on-urgent); background: var(--urgent); }
 /* ── Layout ── */
 .main { max-width: 2400px; margin: 0 auto; padding: 20px 16px; display: grid; grid-template-columns: 1.5fr 3.5fr 2.5fr; grid-template-rows: auto 1fr; gap: 0 40px; }
 .daily-col   { grid-column: 1; grid-row: 1 / 3; }
 .filters-col { grid-column: 2; grid-row: 1; }
 .tasks-col   { grid-column: 2; grid-row: 2; }
 .waiting-col { grid-column: 3; grid-row: 1 / 3; }
-.waiting-col .section-header h2 { color: var(--daily-text); }
+.waiting-col .section-header h2 { color: var(--on-border); }
 /* Laptop-size screens: tighter gaps, a minimum width for the daily column,
    and labels/buttons that stay on one line instead of breaking mid-word. */
 @media (max-width: 1600px) {
@@ -90,10 +90,10 @@ button:hover { opacity: .88; }
   background: var(--border); border-radius: var(--radius);
   cursor: pointer; user-select: none;
 }
-.section-header h2 { font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: .08em; color: var(--daily-text); }
-.section-toggle { font-size: 9px; color: var(--daily-text); width: 12px; }
+.section-header h2 { font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: .08em; color: var(--on-border); }
+.section-toggle { font-size: 9px; color: var(--on-border); width: 12px; }
 .section-badge {
-  font-size: 12px; color: var(--daily-text); font-weight: 600;
+  font-size: 12px; color: var(--on-accent); font-weight: 600;
   background: var(--accent); border-radius: var(--radius);
   padding: 4px 10px; border: none;
 }
@@ -108,7 +108,7 @@ button:hover { opacity: .88; }
 .btn-plus { font-size: 1.45em; font-weight: 800; line-height: 0; vertical-align: -0.1em; margin-right: 1px; }
 .filter-pair { display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; }
 .filter-pair:empty { display: none; }
-.filters-bar label { font-size: 11px; font-weight: 600; color: var(--daily-text); text-transform: uppercase; letter-spacing: .04em; }
+.filters-bar label { font-size: 11px; font-weight: 600; color: var(--on-border); text-transform: uppercase; letter-spacing: .04em; }
 /* ── Form elements ── */
 input[type="text"], input[type="date"], select, textarea {
   font-family: inherit; font-size: 13px;
@@ -121,7 +121,7 @@ input:focus, select:focus, textarea:focus {
   border-color: var(--accent);
   box-shadow: 0 0 0 3px rgba(34,139,230,.12);
 }
-input::placeholder, textarea::placeholder { color: var(--daily-text); opacity: 0.75; }
+input::placeholder, textarea::placeholder { color: currentColor; opacity: 0.65; }
 select { appearance: none; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M0 0l5 6 5-6z' fill='%23868e96'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 8px center; padding-right: 24px; }
 textarea { resize: vertical; }
 /* ── Add form ── */
@@ -207,7 +207,7 @@ textarea { resize: vertical; }
   font-size: 11px; padding: 1px 7px; border-radius: 20px;
   font-weight: 600; white-space: nowrap;
 }
-.badge-medium  { background: var(--medium); color: var(--daily-text); }
+.badge-medium  { background: var(--medium); color: var(--on-medium); }
 .tag {
   font-size: 11px; padding: 1px 7px; border-radius: 20px;
   background: var(--surface2); color: var(--text-muted);
@@ -221,12 +221,12 @@ textarea { resize: vertical; }
   border: 1px solid var(--border); user-select: none; transition: background .15s, color .15s;
 }
 .tag-pill:hover { border-color: var(--accent); color: var(--accent); }
-.tag-pill.selected { background: var(--accent); color: var(--daily-text); border-color: var(--accent); }
+.tag-pill.selected { background: var(--accent); color: var(--on-accent); border-color: var(--accent); }
 .tag-new-btn {
   font-size: 12px; padding: 3px 10px; border-radius: 20px; cursor: pointer;
-  background: transparent; color: var(--accent); border: 1px dashed var(--accent);
+  background: transparent; color: var(--accent-text); border: 1px dashed var(--accent);
 }
-.tag-new-btn:hover { background: var(--accent); color: var(--daily-text); }
+.tag-new-btn:hover { background: var(--accent); color: var(--on-accent); }
 .tag-new-input {
   font-size: 12px; padding: 3px 8px; border-radius: 20px;
   border: 1px solid var(--accent); outline: none; width: 100px;
@@ -236,9 +236,9 @@ textarea { resize: vertical; }
   display: flex; align-items: center; gap: 4px;
   background: var(--surface2); border-radius: 6px; padding: 3px 10px;
 }
-.due-chip.overdue   { color: #c92a2a; background: rgba(201,42,42,0.11); }
-.due-chip.today     { color: #d96a1f; background: rgba(217,106,31,0.11); }
-.due-chip.tomorrow  { color: #8a6d00; background: rgba(138,109,0,0.12); }
+.due-chip.overdue   { color: var(--chip-overdue); background: rgba(201,42,42,0.11); }
+.due-chip.today     { color: var(--chip-today); background: rgba(217,106,31,0.11); }
+.due-chip.tomorrow  { color: var(--chip-tomorrow); background: rgba(138,109,0,0.12); }
 /* Task actions */
 .task-actions { display: flex; flex-direction: column; gap: 3px; opacity: 1; flex-shrink: 0; align-self: flex-start; }
 .btn-delete-corner { padding: 2px 5px; font-size: 11px; opacity: 0; transition: opacity .12s; }
@@ -267,7 +267,7 @@ textarea { resize: vertical; }
 .subtask-btn { font-size: 14px; font-weight: 700; padding: 2px 7px; border-radius: 5px; border: none; cursor: pointer; line-height: 1; min-width: 24px; }
 .subtask-btn-icon { display: inline-flex; align-items: center; justify-content: center; padding: 3px 6px; }
 .subtask-btn-icon svg { display: block; }
-.subtask-btn-done { background: var(--accent); color: var(--daily-text); }
+.subtask-btn-done { background: var(--accent); color: var(--on-accent); }
 .subtask-btn-done:hover { opacity: 1; filter: brightness(1.1); }
 .subtask-btn-edit { background: var(--surface2); color: var(--text-muted); border: 1px solid var(--border) !important; }
 .subtask-btn-edit:hover { opacity: 1; background: var(--border); }
@@ -343,13 +343,13 @@ textarea { resize: vertical; }
 /* Settings */
 /* Priority button group */
 .pri-btn-group { display: flex; gap: 6px; }
-.pri-btn { flex: 1; padding: 7px 4px; font-size: 12px; font-weight: 600; border-radius: 6px; border: 2px solid transparent; background: var(--surface2); color: var(--text-muted); transition: all .15s; }
+.pri-btn { flex: 1; padding: 7px 4px; font-size: 12px; font-weight: 600; border-radius: 6px; border: 2px solid transparent; background: var(--surface2); color: var(--pri-text); transition: all .15s; }
 .pri-btn:hover { opacity: 1; filter: brightness(.95); }
-.pri-btn.pri-selected { color: var(--daily-text); border-color: transparent; }
-.pri-btn.pri-urgent.pri-selected { background: var(--urgent); }
-.pri-btn.pri-high.pri-selected   { background: var(--high); }
-.pri-btn.pri-medium.pri-selected { background: var(--medium); }
-.pri-btn.pri-low.pri-selected    { background: var(--low); }
+.pri-btn.pri-selected { border-color: transparent; }
+.pri-btn.pri-urgent.pri-selected { background: var(--urgent); color: var(--on-urgent); }
+.pri-btn.pri-high.pri-selected   { background: var(--high); color: var(--on-high); }
+.pri-btn.pri-medium.pri-selected { background: var(--medium); color: var(--on-medium); }
+.pri-btn.pri-low.pri-selected    { background: var(--low); color: var(--on-low); }
 .pri-btn.pri-urgent:not(.pri-selected):hover { border-color: var(--urgent); color: var(--urgent); }
 .pri-btn.pri-high:not(.pri-selected):hover   { border-color: var(--high);   color: var(--high); }
 .pri-btn.pri-medium:not(.pri-selected):hover { border-color: var(--medium); color: var(--medium); }
@@ -358,7 +358,7 @@ textarea { resize: vertical; }
 .step-inline-form { display: flex; gap: 6px; margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--border); }
 .step-inline-form input { flex: 1; font-size: 12px; padding: 4px 8px; }
 .step-inline-form button { padding: 4px 8px; font-size:12px; border-radius: 6px; border: 1px solid var(--border); background: var(--surface2); cursor: pointer; color: var(--text); }
-.step-inline-form button:first-of-type { background: var(--accent); color: var(--daily-text); border-color: var(--accent); }
+.step-inline-form button:first-of-type { background: var(--accent); color: var(--on-accent); border-color: var(--accent); }
 /* ── Popup mode ── */
 body.popup-mode {
   background: var(--surface);
@@ -409,7 +409,7 @@ body.popup-mode {
 .task-list.drag-over::before {
   content: attr(data-drop-label);
   position: absolute; top: -16px; left: 50%; transform: translateX(-50%); z-index: 6;
-  background: var(--accent); color: var(--daily-text); font-size: 11px; font-weight: 700;
+  background: var(--accent); color: var(--on-accent); font-size: 11px; font-weight: 700;
   padding: 3px 10px; border-radius: 10px; white-space: nowrap; pointer-events: none;
   box-shadow: 0 2px 6px rgba(0,0,0,.2);
 }
@@ -441,6 +441,7 @@ let S = {
   tagList: [],
   dailyLastReset: null,
   showDone: true,
+  colorblind: false,      // colorblind-friendly priority and date colors
   filterPriority: '',
   filterTag: '',
   filterSearch: '',
@@ -479,7 +480,7 @@ function loadState() {
     if (!raw) raw = localStorage.getItem('taskmanager_v2');
     if (raw) {
       const saved = JSON.parse(raw);
-      ['tasks','daily','tagList','dailyLastReset','dailyOpen','showDailyDone','mainOpen','longTermOpen','waitingOpen','filterSearch','filterPriority','filterTag','analyticsSnapshots','sortBy','dailyOrder','completedTaskLog','theme','colorMode','showDone','showHidden','priorityColors','taskFontSize'].forEach(k => {
+      ['tasks','daily','tagList','dailyLastReset','dailyOpen','showDailyDone','mainOpen','longTermOpen','waitingOpen','filterSearch','filterPriority','filterTag','analyticsSnapshots','sortBy','dailyOrder','completedTaskLog','theme','colorMode','showDone','colorblind','showHidden','priorityColors','taskFontSize'].forEach(k => {
         if (saved[k] !== undefined) S[k] = saved[k];
       });
       // Migrate: tasks with no priority become 'low'
@@ -510,6 +511,7 @@ function saveState() {
     theme: S.theme,
     colorMode: S.colorMode,
     showDone: S.showDone,
+    colorblind: S.colorblind,
     showHidden: S.showHidden,
     priorityColors: S.priorityColors,
     taskFontSize: S.taskFontSize,
@@ -540,6 +542,8 @@ const THEME_META = {
   'dark-ocean': { label:'Dark Ocean',  bg:'#0d1a25', accent:'#3d9fe0', mode:'dark'  },
 };
 const PRIORITY_DEFAULTS = { urgent:'#fa5252', high:'#fd7e14', medium:'#40c057', low:'#9b7bc4' };
+// Colorblind mode: Okabe-Ito colors, which stay distinct with red-green and blue-yellow colorblindness.
+const PRIORITY_COLORBLIND = { urgent:'#d55e00', high:'#e69f00', medium:'#0072b2', low:'#cc79a7' };
 
 // Task text size in px, set with − / + in Settings → Display. Subtasks are 2px smaller.
 const TASK_FONT_DEFAULT = 15, TASK_FONT_MIN = 10, TASK_FONT_MAX = 28;
@@ -565,14 +569,88 @@ function setTaskFontSize(px) {
 function changeTaskFontSize(delta) { setTaskFontSize(taskFontPx() + delta); }
 function resetTaskFontSize()       { setTaskFontSize(TASK_FONT_DEFAULT); }
 
+// ── Readable colors ─────────────────────────────────────────────────────────
+// Every theme keeps its palette, but text colors are nudged lighter or darker
+// (same hue) until they reach a 4.5:1 contrast with whatever they sit on.
+function hexToRgb(hex) {
+  let h = hex.replace('#', '');
+  if (h.length === 3) h = h.split('').map(c => c + c).join('');
+  const n = parseInt(h, 16);
+  return [n >> 16 & 255, n >> 8 & 255, n & 255];
+}
+function relLum(hex) {
+  return hexToRgb(hex).map(v => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; })
+    .reduce((sum, v, i) => sum + v * [0.2126, 0.7152, 0.0722][i], 0);
+}
+function contrastRatio(a, b) {
+  const x = relLum(a), y = relLum(b);
+  return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05);
+}
+function hslToHex(h, s, l) {
+  s /= 100; l /= 100;
+  const k = n => (n + h / 30) % 12, a = s * Math.min(l, 1 - l);
+  const f = n => Math.round(255 * (l - a * Math.max(-1, Math.min(k(n) - 3, 9 - k(n), 1))));
+  return '#' + [f(0), f(8), f(4)].map(v => v.toString(16).padStart(2, '0')).join('');
+}
+function hexToHsl(hex) {
+  const [r, g, b] = hexToRgb(hex).map(v => v / 255);
+  const max = Math.max(r, g, b), min = Math.min(r, g, b), l = (max + min) / 2, d = max - min;
+  const s = d ? d / (1 - Math.abs(2 * l - 1)) : 0;
+  return [hexHue(hex), s * 100, l * 100];
+}
+// The closest shade of `fg` that reaches `target` contrast against every color in `bgs`.
+function readableOn(fg, bgs, target = 4.5) {
+  bgs = [].concat(bgs);
+  const ok = c => bgs.every(bg => contrastRatio(c, bg) >= target);
+  if (ok(fg)) return fg;
+  const [h, s, l] = hexToHsl(fg);
+  for (let step = 1; step <= 100; step++) {
+    for (const dir of [-1, 1]) {
+      const nl = l + dir * step;
+      if (nl < 0 || nl > 100) continue;
+      const c = hslToHex(h, s, nl);
+      if (ok(c)) return c;
+    }
+  }
+  return bgs.every(bg => contrastRatio('#000000', bg) >= contrastRatio('#ffffff', bg)) ? '#000000' : '#ffffff';
+}
+
+function applyReadableColors(theme, pc, darkTheme) {
+  const root = document.documentElement.style;
+  const set = (name, val) => root.setProperty(name, val);
+  const surface = theme['--surface'], surface2 = theme['--surface2'];
+  const headerBg = darkTheme ? theme['--surface-daily'] : theme['--text-muted'];
+  // Muted text (hints, numbers, chips) must read on both card colors.
+  const muted = readableOn(theme['--text-muted'], [surface, surface2]);
+  set('--text-muted', muted);
+  set('--on-accent', readableOn(theme['--daily-text'], theme['--accent']));   // filled buttons, badges
+  set('--accent-text', readableOn(theme['--accent'], [surface, surface2]));      // accent-colored icons on cards
+  set('--pri-text', readableOn(theme['--text'], surface2));                     // unselected priority buttons
+  set('--on-border', readableOn(theme['--daily-text'], theme['--border']));   // section headers, filter bar
+  set('--header-fg', readableOn(theme['--daily-text'], headerBg));            // top bar
+  Object.keys(PRIORITY_DEFAULTS).forEach(p => {
+    set('--on-' + p, readableOn(theme['--daily-text'], pc[p] || PRIORITY_DEFAULTS[p]));
+  });
+  // Date tags: keep red / orange / gold, in a shade that reads on this theme's cards.
+  const chipBase = S.colorblind
+    ? { overdue: PRIORITY_COLORBLIND.urgent, today: PRIORITY_COLORBLIND.high, tomorrow: '#b8a000' }
+    : { overdue: '#c92a2a', today: '#d96a1f', tomorrow: '#8a6d00' };
+  Object.entries(chipBase).forEach(([k, c]) => set('--chip-' + k, readableOn(c, [surface, surface2])));
+}
+
 function applyTheme() {
   const theme = THEMES[S.theme] || THEMES.forest;
   document.documentElement.setAttribute('data-theme', S.theme);
   Object.entries(theme).forEach(([v, val]) => document.documentElement.style.setProperty(v, val));
-  const pc = S.priorityColors || PRIORITY_DEFAULTS;
+  // Top bar: light themes use their muted text color; in dark themes that color is
+  // too light behind the light title text, so they use their dark daily color instead.
+  const darkTheme = (THEME_META[S.theme] || {}).mode === 'dark';
+  document.documentElement.style.setProperty('--header-bg', darkTheme ? theme['--surface-daily'] : theme['--text-muted']);
+  const pc = S.colorblind ? PRIORITY_COLORBLIND : (S.priorityColors || PRIORITY_DEFAULTS);
   Object.entries(PRIORITY_DEFAULTS).forEach(([p]) => {
     document.documentElement.style.setProperty('--' + p, (pc[p] || PRIORITY_DEFAULTS[p]));
   });
+  applyReadableColors(theme, pc, darkTheme);
   const px = taskFontPx();
   document.documentElement.style.setProperty('--task-font-size', px + 'px');
   document.documentElement.style.setProperty('--subtask-font-size', Math.max(TASK_FONT_MIN - 1, px - 2) + 'px');
@@ -589,6 +667,13 @@ function setPriorityColor(priority, color) {
   if (picker) picker.value = color;
   if (text)   text.value   = color;
   if (swatch) swatch.style.background = color;
+}
+
+function setColorblind(on) {
+  S.colorblind = !!on;
+  saveState();
+  applyTheme();
+  switchSettingsTab('visual');
 }
 
 function resetPriorityColors() {
@@ -676,8 +761,8 @@ function fmtWaitingAge(isoStr) {
 
 function waitingAgeStyle(isoStr) {
   const days = Math.floor((Date.now() - new Date(isoStr).getTime()) / 86400000);
-  if (days >= 8) return 'color:#c92a2a;background:rgba(201,42,42,0.11)';
-  if (days >= 4) return 'color:#d96a1f;background:rgba(217,106,31,0.11)';
+  if (days >= 8) return 'color:var(--chip-overdue);background:rgba(201,42,42,0.11)';
+  if (days >= 4) return 'color:var(--chip-today);background:rgba(217,106,31,0.11)';
   return 'color:var(--text-muted);background:var(--surface2)';
 }
 
@@ -696,8 +781,8 @@ function allTags() {
 function renderTagFilter(tags = allTags()) {
   if (!tags.length) return '';
   return `
-    <label style="font-size:11px;font-weight:600;color:var(--daily-text)">Tag</label>
-    <select style="font-size:12px;padding:4px 22px 4px 7px;background:var(--border);color:var(--daily-text);border:1px solid var(--text-muted)" onchange="S.filterTag=this.value;saveState();rerenderMainList();rerenderWaitingList();rerenderLongTermList()">
+    <label style="font-size:11px;font-weight:600;color:var(--on-border)">Tag</label>
+    <select style="font-size:12px;padding:4px 22px 4px 7px;background:var(--border);color:var(--on-border);border:1px solid var(--text-muted)" onchange="S.filterTag=this.value;saveState();rerenderMainList();rerenderWaitingList();rerenderLongTermList()">
       <option value="">All</option>
       ${tags.map(t => `<option value="${escHtml(t)}" ${S.filterTag===t?'selected':''}>${escHtml(t)}</option>`).join('')}
     </select>`;
@@ -959,14 +1044,14 @@ function render() {
     <!-- Header -->
     <div class="header">
       <span style="display:inline-flex;align-items:center;gap:8px">
-        <span class="header-brand" style="font-size:26px;font-weight:800;color:var(--daily-text);letter-spacing:-0.5px;line-height:1">TaskRabbit</span>
+        <span class="header-brand" style="font-size:26px;font-weight:800;color:var(--header-fg);letter-spacing:-0.5px;line-height:1">TaskRabbit</span>
         <span class="header-brand" role="button" tabindex="0" title="TaskRabbit!"
               onclick="launchConfetti();launchRabbit()"
               onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();launchConfetti();launchRabbit()}"
-              style="cursor:pointer;font-family:Consolas,'Courier New',monospace;font-size:13px;font-weight:700;line-height:1.05;color:var(--daily-text);white-space:pre;user-select:none;display:inline-block"
+              style="cursor:pointer;font-family:Consolas,'Courier New',monospace;font-size:13px;font-weight:700;line-height:1.05;color:var(--header-fg);white-space:pre;user-select:none;display:inline-block"
         > /) /)
 ( &bull; ༝&bull;)</span>
-        <span class="header-date" style="font-size:16px;font-weight:700;color:var(--daily-text);margin-left:12px;white-space:nowrap">${new Date().toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric'})}</span>
+        <span class="header-date" style="font-size:16px;font-weight:700;color:var(--header-fg);margin-left:12px;white-space:nowrap">${new Date().toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric'})}</span>
       </span>
       ${hiddenCount ? `<span class="badge badge-medium" style="font-weight:400">⏰ ${hiddenCount} upcoming</span>` : ''}
       <div class="header-right">
@@ -1013,8 +1098,8 @@ function render() {
           <button class="btn-primary btn-sm" onclick="clearAllTasks()">Clear all</button>
           <span style="width:1px;height:16px;background:var(--border);margin:0 4px"></span>
           <span class="filter-pair">
-          <label style="font-size:11px;font-weight:600;color:var(--daily-text);white-space:nowrap">Sort by</label>
-          <select style="font-size:12px;padding:4px 22px 4px 7px;background:var(--border);color:var(--daily-text);border:1px solid var(--text-muted)" onchange="S.sortBy=this.value;saveState();rerenderMainList();rerenderLongTermList()">
+          <label style="font-size:11px;font-weight:600;color:var(--on-border);white-space:nowrap">Sort by</label>
+          <select style="font-size:12px;padding:4px 22px 4px 7px;background:var(--border);color:var(--on-border);border:1px solid var(--text-muted)" onchange="S.sortBy=this.value;saveState();rerenderMainList();rerenderLongTermList()">
             <option value="priority" ${S.sortBy==='priority'?'selected':''}>Priority</option>
             <option value="due"      ${S.sortBy==='due'     ?'selected':''}>Due Date</option>
             <option value="newest"   ${S.sortBy==='newest'  ?'selected':''}>Newest</option>
@@ -1023,8 +1108,8 @@ function render() {
           </select>
           </span>
           <span class="filter-pair">
-          <label style="font-size:11px;font-weight:600;color:var(--daily-text)">Priority</label>
-          <select style="font-size:12px;padding:4px 22px 4px 7px;background:var(--border);color:var(--daily-text);border:1px solid var(--text-muted)" onchange="S.filterPriority=this.value;saveState();rerenderMainList();rerenderLongTermList()">
+          <label style="font-size:11px;font-weight:600;color:var(--on-border)">Priority</label>
+          <select style="font-size:12px;padding:4px 22px 4px 7px;background:var(--border);color:var(--on-border);border:1px solid var(--text-muted)" onchange="S.filterPriority=this.value;saveState();rerenderMainList();rerenderLongTermList()">
             <option value="">All</option>
             <option value="urgent" ${S.filterPriority==='urgent'?'selected':''}>Urgent</option>
             <option value="high"   ${S.filterPriority==='high'  ?'selected':''}>High</option>
@@ -1044,12 +1129,12 @@ function render() {
           <span class="section-toggle">${S.mainOpen ? '▼' : '▶'}</span>
           <h2>All Tasks</h2>
           <span class="section-badge" id="badge-main">${activeCount} active</span>
-          <input type="text" placeholder="Search…" style="width:225px;padding:4px 10px;font-size:12px;margin-left:8px;background:var(--border);color:var(--daily-text);border:1px solid var(--text-muted)"
+          <input type="text" placeholder="Search…" style="width:225px;padding:4px 10px;font-size:12px;margin-left:8px;background:var(--border);color:var(--on-border);border:1px solid var(--text-muted)"
                  value="${escHtml(S.filterSearch)}"
                  onclick="event.stopPropagation()"
                  oninput="S.filterSearch=this.value;saveState();rerenderMainList();rerenderWaitingList();rerenderLongTermList()"
                  onkeydown="if(event.key==='Escape'){S.filterSearch='';this.value='';saveState();rerenderMainList();rerenderWaitingList();rerenderLongTermList()}">
-          <button style="margin-left:8px;font-family:inherit;font-size:12px;border:1px solid var(--text-muted);border-radius:6px;padding:4px 8px;background:var(--border);color:var(--daily-text);cursor:pointer;display:inline-flex;align-items:center;line-height:1" onclick="event.stopPropagation();openAnalyticsModal()" title="Analytics" aria-label="Analytics"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="6" y1="20" x2="6" y2="14"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="18" y1="20" x2="18" y2="10"/></svg></button>
+          <button style="margin-left:8px;font-family:inherit;font-size:12px;border:1px solid var(--text-muted);border-radius:6px;padding:4px 8px;background:var(--border);color:var(--on-border);cursor:pointer;display:inline-flex;align-items:center;line-height:1" onclick="event.stopPropagation();openAnalyticsModal()" title="Analytics" aria-label="Analytics"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="6" y1="20" x2="6" y2="14"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="18" y1="20" x2="18" y2="10"/></svg></button>
           <button class="btn-primary btn-sm" style="margin-left:auto" onclick="event.stopPropagation();openAddForm('main')"><span class="btn-plus">+</span> Task</button>
         </div>
         <div class="${S.mainOpen ? '' : 'section-collapsed'}">
@@ -1628,6 +1713,36 @@ function showToast(msg) {
   setTimeout(() => el.remove(), 3200);
 }
 
+// Hue (0–360) of a #rrggbb color.
+function hexHue(hex) {
+  const n = parseInt(hex.replace('#', ''), 16);
+  const r = (n >> 16 & 255) / 255, g = (n >> 8 & 255) / 255, b = (n & 255) / 255;
+  const max = Math.max(r, g, b), d = max - Math.min(r, g, b);
+  if (!d) return 0;
+  const h = max === r ? ((g - b) / d) % 6 : max === g ? (b - r) / d + 2 : (r - g) / d + 4;
+  return (h * 60 + 360) % 360;
+}
+
+// Confetti uses the complementary color of the current theme (e.g. pink for a
+// green theme): the hue opposite the theme's main color, in a few shades.
+// Light themes take their background as the main color; dark themes, whose
+// background is near-black, take their accent.
+function themeConfettiColors() {
+  const css = getComputedStyle(document.documentElement);
+  const dark = (THEME_META[S.theme] || {}).mode === 'dark';
+  const main = css.getPropertyValue(dark ? '--accent' : '--bg').trim() || '#a3b18a';
+  // Opposite on the painter's color wheel (red–yellow–blue), so green pairs with
+  // pink/red rather than the screen-color opposite, which is purple.
+  const RGB = [0, 30, 60, 120, 240, 290, 360], RYB = [0, 60, 120, 180, 240, 300, 360];
+  const mapHue = (h, from, to) => {
+    let i = 0; while (i < from.length - 2 && h > from[i + 1]) i++;
+    return to[i] + (h - from[i]) / (from[i + 1] - from[i]) * (to[i + 1] - to[i]);
+  };
+  const hue = mapHue((mapHue(hexHue(main), RGB, RYB) + 180) % 360, RYB, RGB);
+  const shades = [[-14, 85, 62], [0, 90, 55], [0, 80, 70], [12, 75, 48], [-6, 95, 78], [18, 85, 64]];
+  return shades.map(([dh, s, l]) => `hsl(${Math.round((hue + dh + 360) % 360)},${s}%,${l}%)`);
+}
+
 function launchConfetti() {
   const canvas = document.createElement('canvas');
   canvas.style.cssText = 'position:fixed;top:0;left:0;width:100%;height:100%;pointer-events:none;z-index:99998';
@@ -1635,7 +1750,7 @@ function launchConfetti() {
   canvas.height = window.innerHeight;
   document.body.appendChild(canvas);
   const ctx = canvas.getContext('2d');
-  const colors = Array.from({length: 14}, () => `hsl(${Math.floor(Math.random()*360)},${70+Math.floor(Math.random()*30)}%,${48+Math.floor(Math.random()*28)}%)`);
+  const colors = themeConfettiColors();
   const shapes = ['rect', 'rect', 'heart', 'heart', 'star', 'sparkle', 'sparkle'];
   const pieces = Array.from({ length: 600 }, () => ({
     x:     Math.random() * canvas.width,
@@ -1753,13 +1868,18 @@ function launchRabbit() {
     const groundY = canvas.height - drawH - 30;
 
     function randColor() { return `hsl(${Math.floor(Math.random()*360)},${75+Math.floor(Math.random()*25)}%,${38+Math.floor(Math.random()*22)}%)`; }
-    function randPhrase() { return _RABBIT_PHRASES[Math.floor(Math.random() * _RABBIT_PHRASES.length)]; }
+    // Shuffle a copy of the phrases so each rabbit in this run gets a different one.
+    const phrases = _RABBIT_PHRASES.slice();
+    for (let i = phrases.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [phrases[i], phrases[j]] = [phrases[j], phrases[i]];
+    }
 
     const GAP = 450;
     const rabbits = [
-      { xOff: 0,        speed: SPEED, bannerBg: randColor(), phrase: randPhrase() },
-      { xOff: -GAP,     speed: SPEED, bannerBg: randColor(), phrase: randPhrase() },
-      { xOff: -GAP * 2, speed: SPEED, bannerBg: randColor(), phrase: randPhrase() },
+      { xOff: 0,        speed: SPEED, bannerBg: randColor(), phrase: phrases[0] },
+      { xOff: -GAP,     speed: SPEED, bannerBg: randColor(), phrase: phrases[1] },
+      { xOff: -GAP * 2, speed: SPEED, bannerBg: randColor(), phrase: phrases[2] },
     ];
 
     let start = null;
@@ -1782,11 +1902,6 @@ function launchRabbit() {
       ctx.fillStyle = '#ffffff';
       ctx.textBaseline = 'middle';
       ctx.fillText(rb.phrase, poleX - flagW + bPad, poleTopY + flagH / 2);
-
-      ctx.fillStyle = 'rgba(0,0,0,0.35)';
-      ctx.beginPath();
-      ctx.ellipse(x + drawW / 2, groundY + drawH, drawW * 0.38, 7, 0, 0, Math.PI * 2);
-      ctx.fill();
 
       const frameIdx = Math.floor(elapsed * FPS) % TOTAL_FRAMES;
       ctx.drawImage(img, (frameIdx % COLS) * FRAME_W, Math.floor(frameIdx / COLS) * FRAME_H,
@@ -2405,10 +2520,19 @@ function renderSettingsContent() {
         </div>
       </div>
       <div class="form-group" style="margin-top:16px">
-        <label>Priority Colors</label>
-        <div style="display:flex;flex-direction:column;gap:8px;margin-top:8px">
+        <label>Colorblind Mode</label>
+        <label style="display:flex;align-items:center;gap:8px;margin-top:8px;font-weight:normal;cursor:pointer;text-transform:none;letter-spacing:0;font-size:13px;color:var(--text)">
+          <input type="checkbox" id="colorblind-toggle" style="width:auto" ${S.colorblind ? 'checked' : ''}
+                 onchange="setColorblind(this.checked)">
+          Use colorblind-friendly colors for priorities and due dates
+        </label>
+        <div style="font-size:11px;color:var(--text-muted);margin-top:4px">Uses the Okabe-Ito palette (orange-red, orange, blue, pink), which stays distinct for red-green and blue-yellow colorblindness.</div>
+      </div>
+      <div class="form-group" style="margin-top:16px">
+        <label>Priority Colors${S.colorblind ? ' <span style="font-weight:normal;text-transform:none;letter-spacing:0">(set by colorblind mode)</span>' : ''}</label>
+        <div style="display:flex;flex-direction:column;gap:8px;margin-top:8px;${S.colorblind ? 'opacity:.6;pointer-events:none' : ''}">
           ${['urgent','high','medium','low'].map(p => {
-            const color = (S.priorityColors || PRIORITY_DEFAULTS)[p] || PRIORITY_DEFAULTS[p];
+            const color = S.colorblind ? PRIORITY_COLORBLIND[p] : ((S.priorityColors || PRIORITY_DEFAULTS)[p] || PRIORITY_DEFAULTS[p]);
             return `<div style="display:flex;align-items:center;gap:8px">
               <div id="pc-swatch-${p}" style="width:10px;height:10px;border-radius:50%;background:${color};flex-shrink:0"></div>
               <span style="width:54px;font-size:12px;text-transform:capitalize;color:var(--text);font-weight:600">${p}</span>
@@ -2463,6 +2587,7 @@ function backupTasks() {
     dailyOrder: S.dailyOrder,
     theme: S.theme,
     colorMode: S.colorMode,
+    colorblind: S.colorblind,
     priorityColors: S.priorityColors,
     taskFontSize: S.taskFontSize,
   };
@@ -2496,6 +2621,7 @@ function restoreBackup(input) {
       S.dailyOrder          = data.dailyOrder          || [];
       if (data.theme)          S.theme          = data.theme;
       if (data.colorMode)      S.colorMode      = data.colorMode;
+      if (data.colorblind !== undefined) S.colorblind = !!data.colorblind;
       if (data.priorityColors) S.priorityColors = data.priorityColors;
       if (data.taskFontSize)   S.taskFontSize   = data.taskFontSize;
       // Reconcile order with the restored daily list (self-heals older backups
@@ -2795,7 +2921,7 @@ function renderAnalyticsContent() {
     : '';
   const periodBtn = (p, label) => {
     const active = _analyticsPeriod === p;
-    return `<button class="btn-ghost btn-sm" onclick="setAnalyticsPeriod('${p}')" style="${active?'background:var(--accent);color:var(--daily-text);border-color:var(--accent)':''}; padding:3px 8px;font-size:11px">${label}</button>`;
+    return `<button class="btn-ghost btn-sm" onclick="setAnalyticsPeriod('${p}')" style="${active?'background:var(--accent);color:var(--on-accent);border-color:var(--accent)':''}; padding:3px 8px;font-size:11px">${label}</button>`;
   };
   const dateInput = (id, val) =>
     `<input type="date" id="${id}" value="${val}"

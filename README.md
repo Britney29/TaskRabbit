@@ -53,7 +53,11 @@ Tasks are organized into four sections:
 - **Analytics**: Charts for completion trends, priority distribution, and the age of open
   tasks.
 - **Themes**: Seven built-in themes: Forest, Ocean, Sunset, Lavender, Midnight, Dark
-  Forest, and Dark Ocean.
+  Forest, and Dark Ocean. Text colors are adjusted automatically so every theme meets
+  a 4.5:1 contrast ratio.
+- **Colorblind mode**: Settings → Display → Colorblind Mode switches priority and due-date
+  colors to the Okabe-Ito palette, which stays distinct for red-green and blue-yellow
+  colorblindness.
 - **Adjustable text size**: Settings → Display → Task Font Size sets the size of task text
   in 1px steps (10–28px, default 15px) with a live preview. Subtasks are 2px smaller.
 - **Responsive layout**: Three columns on large screens, a tighter three-column layout on
