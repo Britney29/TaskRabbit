@@ -68,6 +68,20 @@ button:hover { opacity: .88; }
 .tasks-col   { grid-column: 2; grid-row: 2; }
 .waiting-col { grid-column: 3; grid-row: 1 / 3; }
 .waiting-col .section-header h2 { color: var(--daily-text); }
+/* Laptop-size screens: tighter gaps, a minimum width for the daily column,
+   and labels/buttons that stay on one line instead of breaking mid-word. */
+@media (max-width: 1600px) {
+  .main { grid-template-columns: minmax(240px, 1.3fr) minmax(0, 3.2fr) minmax(0, 2.2fr); gap: 0 20px; padding: 16px 12px; }
+  .section-header { flex-wrap: wrap; row-gap: 4px; }
+  .section-header h2, .section-badge, .section-header-right, .btn-sm { white-space: nowrap; }
+  .filters-bar > div { flex-wrap: wrap; gap: 6px !important; }
+  .filters-bar select { padding-right: 18px !important; }
+}
+/* Narrow windows (half-screen, tablet, phone): one column. */
+@media (max-width: 900px) {
+  .main { grid-template-columns: minmax(0, 1fr); }
+  .daily-col, .filters-col, .tasks-col, .waiting-col { grid-column: 1; grid-row: auto; }
+}
 /* ── Sections ── */
 .section { margin-bottom: 20px; }
 .section-header {
@@ -91,6 +105,8 @@ button:hover { opacity: .88; }
   background: var(--border); border-radius: var(--radius);
   border: 1px solid var(--border);
 }
+.filter-pair { display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; }
+.filter-pair:empty { display: none; }
 .filters-bar label { font-size: 11px; font-weight: 600; color: var(--daily-text); text-transform: uppercase; letter-spacing: .04em; }
 /* ── Form elements ── */
 input[type="text"], input[type="date"], select, textarea {
@@ -179,7 +195,7 @@ textarea { resize: vertical; }
 /* Task body */
 .task-body { flex: 1; min-width: 0; }
 .task-top-row { display: flex; align-items: flex-start; gap: 8px; }
-.task-text { flex: 1; min-width: 0; word-break: break-word; line-height: 1.5; font-size: 15px; font-weight: 700; }
+.task-text { flex: 1; min-width: 0; word-break: break-word; line-height: 1.5; font-size: var(--task-font-size, 15px); font-weight: 700; }
 .task-text a { color: var(--accent); text-decoration: none; }
 .task-text a:hover { text-decoration: underline; }
 .task-tags { display: flex; flex-wrap: wrap; gap: 4px; flex-shrink: 0; align-items: flex-start; max-width: 40%; }
@@ -234,7 +250,7 @@ textarea { resize: vertical; }
 }
 .subtask-row { display: flex; align-items: center; gap: 8px; padding: 4px 6px; border-radius: 6px; cursor: default; transition: background .12s; position: relative; }
 .subtask-row:hover { background: var(--surface2); }
-.subtask-label { font-size: 13px; flex: 1; min-width: 0; word-break: break-word; }
+.subtask-label { font-size: var(--subtask-font-size, 13px); flex: 1; min-width: 0; word-break: break-word; }
 .subtask-label.done { text-decoration: line-through; color: var(--text-muted); }
 .subtask-letter { font-weight: 700; color: var(--text-muted); margin-right: 2px; }
 .subtask-actions {
@@ -423,6 +439,7 @@ let S = {
   theme: 'forest',
   colorMode: 'light',
   priorityColors: { urgent:'#fa5252', high:'#fd7e14', medium:'#40c057', low:'#9b7bc4' },
+  taskFontSize: 15,
 };
 
 // Tracks which tags are selected in the add forms (not persisted)
@@ -446,7 +463,7 @@ function loadState() {
     if (!raw) raw = localStorage.getItem('taskmanager_v2');
     if (raw) {
       const saved = JSON.parse(raw);
-      ['tasks','daily','tagList','dailyLastReset','dailyOpen','mainOpen','longTermOpen','waitingOpen','filterSearch','filterPriority','filterTag','analyticsSnapshots','sortBy','dailyOrder','completedTaskLog','theme','colorMode','showDone','showHidden','priorityColors'].forEach(k => {
+      ['tasks','daily','tagList','dailyLastReset','dailyOpen','mainOpen','longTermOpen','waitingOpen','filterSearch','filterPriority','filterTag','analyticsSnapshots','sortBy','dailyOrder','completedTaskLog','theme','colorMode','showDone','showHidden','priorityColors','taskFontSize'].forEach(k => {
         if (saved[k] !== undefined) S[k] = saved[k];
       });
       // Migrate: tasks with no priority become 'low'
@@ -479,8 +496,10 @@ function saveState() {
     showDone: S.showDone,
     showHidden: S.showHidden,
     priorityColors: S.priorityColors,
+    taskFontSize: S.taskFontSize,
   };
   localStorage.setItem(KEY, JSON.stringify(toSave));
+  refreshTagFilter();
 }
 
 // ═══════════════════════════════════════════════════════════════════════════════
@@ -506,6 +525,30 @@ const THEME_META = {
 };
 const PRIORITY_DEFAULTS = { urgent:'#fa5252', high:'#fd7e14', medium:'#40c057', low:'#9b7bc4' };
 
+// Task text size in px, set with − / + in Settings → Display. Subtasks are 2px smaller.
+const TASK_FONT_DEFAULT = 15, TASK_FONT_MIN = 10, TASK_FONT_MAX = 28;
+
+function taskFontPx() {
+  const n = Math.round(Number(S.taskFontSize));
+  return Number.isFinite(n) ? Math.min(TASK_FONT_MAX, Math.max(TASK_FONT_MIN, n)) : TASK_FONT_DEFAULT;
+}
+
+function setTaskFontSize(px) {
+  S.taskFontSize = px;
+  S.taskFontSize = taskFontPx();   // clamp to the allowed range
+  saveState();
+  applyTheme();                    // updates the tasks and the preview live
+  const val = document.getElementById('tfs-value');
+  const minus = document.getElementById('tfs-minus');
+  const plus  = document.getElementById('tfs-plus');
+  if (val)   val.textContent = S.taskFontSize + 'px';
+  if (minus) minus.disabled = S.taskFontSize <= TASK_FONT_MIN;
+  if (plus)  plus.disabled  = S.taskFontSize >= TASK_FONT_MAX;
+}
+
+function changeTaskFontSize(delta) { setTaskFontSize(taskFontPx() + delta); }
+function resetTaskFontSize()       { setTaskFontSize(TASK_FONT_DEFAULT); }
+
 function applyTheme() {
   const theme = THEMES[S.theme] || THEMES.forest;
   document.documentElement.setAttribute('data-theme', S.theme);
@@ -514,6 +557,9 @@ function applyTheme() {
   Object.entries(PRIORITY_DEFAULTS).forEach(([p]) => {
     document.documentElement.style.setProperty('--' + p, (pc[p] || PRIORITY_DEFAULTS[p]));
   });
+  const px = taskFontPx();
+  document.documentElement.style.setProperty('--task-font-size', px + 'px');
+  document.documentElement.style.setProperty('--subtask-font-size', Math.max(TASK_FONT_MIN - 1, px - 2) + 'px');
 }
 
 function setPriorityColor(priority, color) {
@@ -624,9 +670,34 @@ function isHidden(task) {
 }
 
 function allTags() {
-  const set = new Set();
+  // Tags defined in Settings → Tags, plus any tag already on a task.
+  const set = new Set(S.tagList || []);
   S.tasks.forEach(t => (t.tags||[]).forEach(tag => set.add(tag)));
   return [...set].sort();
+}
+
+// The Tag filter in the toolbar. Hidden (empty) when no tags exist.
+function renderTagFilter(tags = allTags()) {
+  if (!tags.length) return '';
+  return `
+    <label style="font-size:11px;font-weight:600;color:var(--daily-text)">Tag</label>
+    <select style="font-size:12px;padding:4px 22px 4px 7px;background:var(--border);color:var(--daily-text);border:1px solid var(--text-muted)" onchange="S.filterTag=this.value;saveState();rerenderMainList();rerenderWaitingList();rerenderLongTermList()">
+      <option value="">All</option>
+      ${tags.map(t => `<option value="${escHtml(t)}" ${S.filterTag===t?'selected':''}>${escHtml(t)}</option>`).join('')}
+    </select>`;
+}
+
+// Rebuild the Tag filter only when the set of tags has changed, so it picks up
+// tags created in Settings or in a task form without redrawing the whole page.
+let _tagFilterKey = null;
+function refreshTagFilter() {
+  const el = document.getElementById('tag-filter');
+  if (!el) return;
+  const tags = allTags();
+  const key = tags.join('\u0000');
+  if (key === _tagFilterKey && el.childElementCount) return;
+  _tagFilterKey = key;
+  el.innerHTML = renderTagFilter(tags);
 }
 
 const PRIORITY_ORDER = { urgent:0, high:1, medium:2, low:3 };
@@ -854,6 +925,7 @@ function render() {
               style="cursor:pointer;font-family:Consolas,'Courier New',monospace;font-size:13px;font-weight:700;line-height:1.05;color:var(--daily-text);white-space:pre;user-select:none;display:inline-block"
         > /) /)
 ( &bull; ༝&bull;)</span>
+        <span class="header-date" style="font-size:16px;font-weight:700;color:var(--daily-text);margin-left:12px;white-space:nowrap">${new Date().toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric'})}</span>
       </span>
       ${hiddenCount ? `<span class="badge badge-medium" style="font-weight:400">⏰ ${hiddenCount} upcoming</span>` : ''}
       <div class="header-right">
@@ -872,7 +944,6 @@ function render() {
           <span class="section-toggle">${S.dailyOpen ? '▼' : '▶'}</span>
           <h2>Daily Tasks</h2>
           <span class="section-badge" id="badge-daily">${dailyLeft}/${S.daily.length} left</span>
-          <span class="section-header-right" style="font-size:16px;font-weight:700;color:var(--daily-text)">${new Date().toLocaleDateString('en-US',{weekday:'short',month:'long',day:'numeric'})}</span>
         </div>
         <div class="${S.dailyOpen ? '' : 'section-collapsed'}">
           <div id="daily-add-form" class="add-form">
@@ -906,7 +977,8 @@ function render() {
           <button class="btn-primary btn-sm" id="btn-clear-done" onclick="clearDone()" style="${doneCount?'':'display:none'}">Clear done</button>
           <button class="btn-primary btn-sm" onclick="clearAllTasks()">Clear all</button>
           <span style="width:1px;height:16px;background:var(--border);margin:0 4px"></span>
-          <label style="font-size:11px;font-weight:600;color:var(--daily-text)">Sort</label>
+          <span class="filter-pair">
+          <label style="font-size:11px;font-weight:600;color:var(--daily-text);white-space:nowrap">Sort by</label>
           <select style="font-size:12px;padding:4px 22px 4px 7px;background:var(--border);color:var(--daily-text);border:1px solid var(--text-muted)" onchange="S.sortBy=this.value;saveState();rerenderMainList();rerenderLongTermList()">
             <option value="priority" ${S.sortBy==='priority'?'selected':''}>Priority</option>
             <option value="due"      ${S.sortBy==='due'     ?'selected':''}>Due Date</option>
@@ -914,6 +986,8 @@ function render() {
             <option value="oldest"   ${S.sortBy==='oldest'  ?'selected':''}>Oldest</option>
             <option value="default"  ${S.sortBy==='default' ?'selected':''}>Default</option>
           </select>
+          </span>
+          <span class="filter-pair">
           <label style="font-size:11px;font-weight:600;color:var(--daily-text)">Priority</label>
           <select style="font-size:12px;padding:4px 22px 4px 7px;background:var(--border);color:var(--daily-text);border:1px solid var(--text-muted)" onchange="S.filterPriority=this.value;saveState();rerenderMainList();rerenderLongTermList()">
             <option value="">All</option>
@@ -922,12 +996,8 @@ function render() {
             <option value="medium" ${S.filterPriority==='medium'?'selected':''}>Medium</option>
             <option value="low"    ${S.filterPriority==='low'   ?'selected':''}>Low</option>
           </select>
-          ${tags.length ? `
-            <label style="font-size:11px;font-weight:600;color:var(--daily-text)">Tag</label>
-            <select style="font-size:12px;padding:4px 22px 4px 7px;background:var(--border);color:var(--daily-text);border:1px solid var(--text-muted)" onchange="S.filterTag=this.value;saveState();rerenderMainList();rerenderWaitingList();rerenderLongTermList()">
-              <option value="">All</option>
-              ${tags.map(t => `<option value="${t}" ${S.filterTag===t?'selected':''}>${t}</option>`).join('')}
-            </select>` : ''}
+          </span>
+          <span class="filter-pair" id="tag-filter">${renderTagFilter(tags)}</span>
         </div>
       </div><!-- end filters-bar -->
       </div><!-- end filters-col -->
@@ -2358,6 +2428,25 @@ function renderSettingsContent() {
         </div>
       </div>
       <div class="form-group" style="margin-top:16px">
+        <label>Task Font Size</label>
+        <div style="display:flex;align-items:center;gap:6px;margin-top:8px">
+          <button class="btn-primary btn-sm" id="tfs-minus" onclick="changeTaskFontSize(-1)" title="Smaller"
+                  style="width:30px;font-size:16px;font-weight:800;padding:2px 0" ${taskFontPx() <= TASK_FONT_MIN ? 'disabled' : ''}>−</button>
+          <span id="tfs-value" style="min-width:48px;text-align:center;font-size:14px;font-weight:700;color:var(--text)">${taskFontPx()}px</span>
+          <button class="btn-primary btn-sm" id="tfs-plus" onclick="changeTaskFontSize(1)" title="Larger"
+                  style="width:30px;font-size:16px;font-weight:800;padding:2px 0" ${taskFontPx() >= TASK_FONT_MAX ? 'disabled' : ''}>+</button>
+          <button class="btn-ghost btn-sm" onclick="resetTaskFontSize()" style="margin-left:6px">Reset (${TASK_FONT_DEFAULT}px)</button>
+        </div>
+        <div style="margin-top:10px;font-size:11px;font-weight:600;color:var(--text-muted);text-transform:uppercase;letter-spacing:.04em">Preview</div>
+        <div style="margin-top:4px;background:var(--surface);border:1px solid var(--border);border-left:4px solid var(--high);border-radius:var(--radius);padding:9px 12px">
+          <div class="task-text" style="color:var(--text)">Book dentist appointment</div>
+          <div style="display:flex;align-items:center;gap:8px;padding:4px 6px 0">
+            <span class="subtask-letter">a)</span>
+            <span class="subtask-label" style="color:var(--text)">Check insurance first</span>
+          </div>
+        </div>
+      </div>
+      <div class="form-group" style="margin-top:16px">
         <label>Priority Colors</label>
         <div style="display:flex;flex-direction:column;gap:8px;margin-top:8px">
           ${['urgent','high','medium','low'].map(p => {
@@ -2417,6 +2506,7 @@ function backupTasks() {
     theme: S.theme,
     colorMode: S.colorMode,
     priorityColors: S.priorityColors,
+    taskFontSize: S.taskFontSize,
   };
   // Blob rather than a data: URL — data: URLs have browser length limits, and the
   // completed-task log plus 90 days of snapshots grow without bound.
@@ -2449,6 +2539,7 @@ function restoreBackup(input) {
       if (data.theme)          S.theme          = data.theme;
       if (data.colorMode)      S.colorMode      = data.colorMode;
       if (data.priorityColors) S.priorityColors = data.priorityColors;
+      if (data.taskFontSize)   S.taskFontSize   = data.taskFontSize;
       // Reconcile order with the restored daily list (self-heals older backups
       // that predate dailyOrder, and drops ids for daily items that are gone).
       applyDailyOrder();
@@ -2939,6 +3030,10 @@ function deleteTagFromSettings(idx) {
   S.tagList.splice(idx, 1);
   _addFormTags.delete(tag);
   _waitingAddFormTags.delete(tag);
+  if (S.filterTag === tag && !S.tasks.some(t => (t.tags||[]).includes(tag))) {
+    S.filterTag = '';
+    rerenderMainList(); rerenderWaitingList(); rerenderLongTermList();
+  }
   saveState();
   document.getElementById('modal-body').innerHTML = renderSettingsContent();
 }

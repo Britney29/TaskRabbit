@@ -41,7 +41,9 @@ Tasks are organized into four sections:
   urgent status among its subtasks (overdue, due today, or due tomorrow).
 - **Due dates and snoozing**: Tasks can be hidden until a chosen date. Hidden tasks are
   collapsed behind a "show hidden" link rather than removed.
-- **Tags**: Define custom tags under Settings → Tags and filter the list by tag.
+- **Tags**: Define custom tags under Settings → Tags and filter the list by tag. The Tag
+  filter lists every defined tag, including ones not yet assigned to a task, and updates
+  as soon as tags are added or removed.
 - **Search**: Live filtering across task text, notes, and tags.
 - **Drag and drop**: Reorder tasks within a section or move them between sections.
   Dragging switches the sort mode to Default so that manual ordering is preserved.
@@ -50,6 +52,10 @@ Tasks are organized into four sections:
   tasks.
 - **Themes**: Seven built-in themes: Forest, Ocean, Sunset, Lavender, Midnight, Dark
   Forest, and Dark Ocean.
+- **Adjustable text size**: Settings → Display → Task Font Size sets the size of task text
+  in 1px steps (10–28px, default 15px) with a live preview. Subtasks are 2px smaller.
+- **Responsive layout**: Three columns on large screens, a tighter three-column layout on
+  laptop-size screens (1600px and below), and a single column below 900px.
 - **Clear completed**: Records completed tasks for analytics, removes them from the list,
   and plays a short celebration animation. The animation can also be triggered at any
   time by clicking the `/) /)` icon next to the title.
@@ -140,28 +146,31 @@ State changes follow a single pattern throughout the code: **update the `S` obje
 
 ### Code Map
 
-| Area                                      | Location in `TaskRabbit.html`                          |
-|-------------------------------------------|---------------------------------------------------|
-| Data model                                | `let S = {` (~line 405)                           |
-| Storage key, load/save, schema migrations | `KEY` ~402, `loadState` ~442, `saveState` ~465     |
-| Themes and colors                         | `THEMES` and `THEME_META` ~489                     |
-| Sort order                                | `sortedTasks` ~642                                 |
-| Snooze / hidden-until logic               | `isHidden` ~622                                    |
-| Daily reset                               | `checkDailyReset` ~798                             |
-| Page layout and header                    | `render` ~817                                      |
-| Task row rendering                        | `renderTaskItem` ~1168                             |
-| Add-task form                             | `openAddForm` ~1298, `addTask` ~1683               |
-| Completing a task                         | `toggleTask` ~1713                                 |
-| Clear completed and celebration           | `clearDone` ~1784                                  |
-| Daily items                               | `addDaily` ~2068, `toggleDaily` ~2088              |
-| Edit dialog                               | `openEditModal` ~2150                              |
-| Settings                                  | `openSettingsModal` ~2218                          |
-| Backup and restore                        | `backupTasks` ~2406, `restoreBackup` ~2434         |
-| Analytics (hand-drawn SVG charts)         | `openAnalyticsModal` ~2510, `renderAnalyticsContent` ~2518 |
-| Drag and drop                             | `dragstart` / `dragover` / `dragend` listeners ~667–790 |
-| Celebration messages                      | `FLAIR_MESSAGES` ~1472                             |
-| Rabbit animation                          | `launchRabbit` ~1595                               |
-| Hotkey quick-add handling                 | `handleSilentAdd` ~3101                            |
+| Area                                      | Location in `TaskRabbit.html`                              |
+|-------------------------------------------|------------------------------------------------------------|
+| Responsive layout breakpoints             | `@media (max-width: 1600px)` ~73, `(max-width: 900px)` ~81 |
+| Data model                                | `let S = {` (~line 421)                                    |
+| Storage key, load/save, schema migrations | `KEY` ~418, `loadState` ~459, `saveState` ~482             |
+| Themes and colors                         | `THEMES` and `THEME_META` ~508                             |
+| Task font size                            | `TASK_FONT_DEFAULT`, `setTaskFontSize` ~529                |
+| Tag filter                                | `renderTagFilter`, `refreshTagFilter` ~680                 |
+| Sort order                                | `sortedTasks` ~713                                         |
+| Snooze / hidden-until logic               | `isHidden` ~668                                            |
+| Daily reset                               | `checkDailyReset` ~869                                     |
+| Page layout and header                    | `render` ~888                                              |
+| Task row rendering                        | `renderTaskItem` ~1238                                     |
+| Add-task form                             | `openAddForm` ~1368, `addTask` ~1753                       |
+| Completing a task                         | `toggleTask` ~1783                                         |
+| Clear completed and celebration           | `clearDone` ~1854                                          |
+| Daily items                               | `addDaily` ~2138, `toggleDaily` ~2158                      |
+| Edit dialog                               | `openEditModal` ~2220                                      |
+| Settings                                  | `openSettingsModal` ~2288                                  |
+| Backup and restore                        | `backupTasks` ~2495, `restoreBackup` ~2524                 |
+| Analytics (hand-drawn SVG charts)         | `openAnalyticsModal` ~2601, `renderAnalyticsContent` ~2609 |
+| Drag and drop                             | `dragstart` / `dragover` / `dragend` listeners ~738–859    |
+| Celebration messages                      | `FLAIR_MESSAGES` ~1542                                     |
+| Rabbit animation                          | `launchRabbit` ~1665                                       |
+| Hotkey quick-add handling                 | `handleSilentAdd` ~3196                                    |
 
 Line numbers are approximate. Searching by function name is more reliable.
 
@@ -172,7 +181,7 @@ object in `saveState`, or it will not persist. To include it in backups, also up
 ### Updating the Animation Sprite
 
 `rabbit.png` is a 1600×1600 sprite sheet arranged as a 3×3 grid of nine frames. It is
-embedded in `TaskRabbit.html` as a base64 data URI on the `RABBIT_SPRITE` line (~line 396).
+embedded in `TaskRabbit.html` as a base64 data URI on the `RABBIT_SPRITE` line (~line 412).
 After replacing `rabbit.png`, re-embed it with either command below.
 
 ```bash
