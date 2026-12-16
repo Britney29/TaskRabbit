@@ -63,8 +63,8 @@ Tasks are organized into four sections:
   (blue), Fire / Ember (orange), Lavender / Grape (purple), and Rose / Ruby (pink-red).
   Text colors are adjusted automatically so every theme meets a 4.5:1 contrast ratio.
   Meadow uses dark green header text on a slightly lighter header bar.
-- **Colorblind mode**: Settings → Display → Colorblind Mode switches priority and due-date
-  colors to the Okabe-Ito palette, which stays distinct for red-green and blue-yellow
+- **Colorblind mode**: The checkbox next to the Light / Dark buttons in Settings → Display
+  switches priority and due-date colors to the Okabe-Ito palette, which stays distinct for red-green and blue-yellow
   colorblindness.
 - **Adjustable text size**: Settings → Display → Task Font Size sets the size of task text
   in 1px steps (10–28px, default 15px) with a live preview. Subtasks are 2px smaller.

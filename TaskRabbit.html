@@ -2534,7 +2534,7 @@ function renderSettingsContent() {
     content = `
       <div class="form-group">
         <label>Mode</label>
-        <div style="display:flex;gap:6px;margin-top:8px">
+        <div style="display:flex;align-items:center;gap:6px;margin-top:8px">
           ${['light','dark'].map(m => `
             <button onclick="switchColorMode('${m}')" style="
               padding:7px 20px;font-size:13px;font-weight:600;border-radius:8px;cursor:pointer;
@@ -2542,6 +2542,12 @@ function renderSettingsContent() {
               color:${mode===m ? 'white' : 'var(--text-muted)'};
               border:2px solid ${mode===m ? 'var(--accent)' : 'var(--border)'};
             ">${m === 'light' ? '☀ Light' : '🌙 Dark'}</button>`).join('')}
+          <label title="Uses the Okabe-Ito palette (orange-red, orange, blue, pink), which stays distinct for red-green and blue-yellow colorblindness."
+                 style="display:flex;align-items:flex-start;gap:6px;margin-left:12px;max-width:200px;font-weight:normal;cursor:pointer;text-transform:none;letter-spacing:0;font-size:11px;line-height:1.35;color:var(--text-muted)">
+            <input type="checkbox" id="colorblind-toggle" style="width:auto;margin:1px 0 0" ${S.colorblind ? 'checked' : ''}
+                   onchange="setColorblind(this.checked)">
+            <span>Colorblind-friendly colors for priorities and due dates</span>
+          </label>
         </div>
       </div>
       <div class="form-group" style="margin-top:16px">
@@ -2604,15 +2610,6 @@ function renderSettingsContent() {
           }).join('')}
           <button class="btn-ghost btn-sm" onclick="resetAgeThresholds()" style="align-self:flex-start;margin-top:2px">Reset to defaults (3 / 7 days)</button>
         </div>
-      </div>
-      <div class="form-group" style="margin-top:16px">
-        <label>Colorblind Mode</label>
-        <label style="display:flex;align-items:center;gap:8px;margin-top:8px;font-weight:normal;cursor:pointer;text-transform:none;letter-spacing:0;font-size:13px;color:var(--text)">
-          <input type="checkbox" id="colorblind-toggle" style="width:auto" ${S.colorblind ? 'checked' : ''}
-                 onchange="setColorblind(this.checked)">
-          Use colorblind-friendly colors for priorities and due dates
-        </label>
-        <div style="font-size:11px;color:var(--text-muted);margin-top:4px">Uses the Okabe-Ito palette (orange-red, orange, blue, pink), which stays distinct for red-green and blue-yellow colorblindness.</div>
       </div>
       <div class="form-group" style="margin-top:16px">
         <label>Priority Colors${S.colorblind ? ' <span style="font-weight:normal;text-transform:none;letter-spacing:0">(set by colorblind mode)</span>' : ''}</label>
