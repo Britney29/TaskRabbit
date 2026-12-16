@@ -459,6 +459,8 @@ let S = {
   colorMode: 'light',
   priorityColors: { urgent:'#fa5252', high:'#fd7e14', medium:'#40c057', low:'#9b7bc4' },
   taskFontSize: 15,
+  // Days before a task's age chip turns amber (warn) and red (alert).
+  ageThresholds: { main: { warn: 4, alert: 8 }, waiting: { warn: 4, alert: 8 } },
 };
 
 // Tracks which tags are selected in the add forms (not persisted)
@@ -480,7 +482,7 @@ function loadState() {
     if (!raw) raw = localStorage.getItem('taskmanager_v2');
     if (raw) {
       const saved = JSON.parse(raw);
-      ['tasks','daily','tagList','dailyLastReset','dailyOpen','showDailyDone','mainOpen','longTermOpen','waitingOpen','filterSearch','filterPriority','filterTag','analyticsSnapshots','sortBy','dailyOrder','completedTaskLog','theme','colorMode','showDone','colorblind','showHidden','priorityColors','taskFontSize'].forEach(k => {
+      ['tasks','daily','tagList','dailyLastReset','dailyOpen','showDailyDone','mainOpen','longTermOpen','waitingOpen','filterSearch','filterPriority','filterTag','analyticsSnapshots','sortBy','dailyOrder','completedTaskLog','theme','colorMode','showDone','colorblind','showHidden','priorityColors','taskFontSize','ageThresholds'].forEach(k => {
         if (saved[k] !== undefined) S[k] = saved[k];
       });
       // Migrate: tasks with no priority become 'low'
@@ -515,6 +517,7 @@ function saveState() {
     showHidden: S.showHidden,
     priorityColors: S.priorityColors,
     taskFontSize: S.taskFontSize,
+    ageThresholds: S.ageThresholds,
   };
   localStorage.setItem(KEY, JSON.stringify(toSave));
   refreshTagFilter();
@@ -770,11 +773,40 @@ function fmtWaitingAge(isoStr) {
   return months === 1 ? '1 month' : `${months} months`;
 }
 
-function waitingAgeStyle(isoStr) {
+const AGE_THRESHOLD_DEFAULTS = { warn: 4, alert: 8 };
+
+// section: 'main' (All Tasks and Long Term) or 'waiting' (Waiting On)
+function ageThresholds(section) {
+  const t = (S.ageThresholds || {})[section] || {};
+  return { warn: t.warn ?? AGE_THRESHOLD_DEFAULTS.warn, alert: t.alert ?? AGE_THRESHOLD_DEFAULTS.alert };
+}
+
+function waitingAgeStyle(isoStr, section = 'waiting') {
   const days = Math.floor((Date.now() - new Date(isoStr).getTime()) / 86400000);
-  if (days >= 8) return 'color:var(--chip-overdue);background:rgba(201,42,42,0.11)';
-  if (days >= 4) return 'color:var(--chip-today);background:rgba(217,106,31,0.11)';
+  const th = ageThresholds(section);
+  if (days >= th.alert) return 'color:var(--chip-overdue);background:rgba(201,42,42,0.11)';
+  if (days >= th.warn)  return 'color:var(--chip-today);background:rgba(217,106,31,0.11)';
   return 'color:var(--text-muted);background:var(--surface2)';
+}
+
+function setAgeThreshold(section, level, value) {
+  const n = Math.max(1, Math.min(999, parseInt(value, 10) || 1));
+  const th = ageThresholds(section);
+  th[level] = n;
+  // Keep red at or after amber: moving one past the other pushes the other along.
+  if (th.alert < th.warn) { if (level === 'warn') th.alert = th.warn; else th.warn = th.alert; }
+  if (!S.ageThresholds) S.ageThresholds = {};
+  S.ageThresholds[section] = th;
+  saveState();
+  render();
+  switchSettingsTab('visual');
+}
+
+function resetAgeThresholds() {
+  S.ageThresholds = { main: { ...AGE_THRESHOLD_DEFAULTS }, waiting: { ...AGE_THRESHOLD_DEFAULTS } };
+  saveState();
+  render();
+  switchSettingsTab('visual');
 }
 
 function isHidden(task) {
@@ -1335,7 +1367,7 @@ function renderTaskItem(t, num, isWaiting = false) {
         <div class="task-meta" onclick="event.stopPropagation()">
           <button class="btn-icon btn-add-step" title="Add step" onclick="openAddStep('${t.id}')">+</button>
           <button class="btn-icon btn-edit" title="Edit task" onclick="openEditModal('${t.id}')">✎</button>
-          ${ageSince ? `<span class="due-chip" style="${waitingAgeStyle(ageSince)}">${fmtWaitingAge(ageSince)} old</span>` : ''}
+          ${ageSince ? `<span class="due-chip" style="${waitingAgeStyle(ageSince, isWaiting ? 'waiting' : 'main')}">${fmtWaitingAge(ageSince)} old</span>` : ''}
           ${t.dueDate ? `<span class="due-chip ${ds}">Due ${fmtDate(t.dueDate)}${dueSuffix}</span>` : ''}
           ${rollup.status ? `<span class="subrollup-chip ${rollup.status}" title="${rollupLabel}">↘ ${rollupLabel}</span>` : ''}
           ${isHidden(t) ? `<span class="tag">⏰ shows ${fmtDate(t.hideUntil)}</span>` : ''}
@@ -2531,6 +2563,24 @@ function renderSettingsContent() {
         </div>
       </div>
       <div class="form-group" style="margin-top:16px">
+        <label>Age Chip Colors</label>
+        <div style="font-size:11px;color:var(--text-muted);margin-top:4px">How many days old a task gets before its age chip turns amber, then red.</div>
+        <div style="display:flex;flex-direction:column;gap:8px;margin-top:8px">
+          ${[['main','All Tasks &amp; Long Term'],['waiting','Waiting On']].map(([sec, label]) => {
+            const th = ageThresholds(sec);
+            const num = (level, color) => `<input type="number" min="1" max="999" value="${th[level]}"
+                     id="age-${sec}-${level}" onchange="setAgeThreshold('${sec}','${level}',this.value)"
+                     style="width:58px;font-size:12px;padding:3px 6px;border-left:3px solid ${color}">`;
+            return `<div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:12px;color:var(--text)">
+              <span style="width:150px;font-weight:600">${label}</span>
+              <span style="color:var(--chip-today);font-weight:600">Amber</span> at ${num('warn','var(--chip-today)')} days,
+              <span style="color:var(--chip-overdue);font-weight:600">red</span> at ${num('alert','var(--chip-overdue)')} days
+            </div>`;
+          }).join('')}
+          <button class="btn-ghost btn-sm" onclick="resetAgeThresholds()" style="align-self:flex-start;margin-top:2px">Reset to defaults (4 / 8 days)</button>
+        </div>
+      </div>
+      <div class="form-group" style="margin-top:16px">
         <label>Colorblind Mode</label>
         <label style="display:flex;align-items:center;gap:8px;margin-top:8px;font-weight:normal;cursor:pointer;text-transform:none;letter-spacing:0;font-size:13px;color:var(--text)">
           <input type="checkbox" id="colorblind-toggle" style="width:auto" ${S.colorblind ? 'checked' : ''}
@@ -2601,6 +2651,7 @@ function backupTasks() {
     colorblind: S.colorblind,
     priorityColors: S.priorityColors,
     taskFontSize: S.taskFontSize,
+    ageThresholds: S.ageThresholds,
   };
   // Blob rather than a data: URL — data: URLs have browser length limits, and the
   // completed-task log plus 90 days of snapshots grow without bound.
@@ -2635,6 +2686,7 @@ function restoreBackup(input) {
       if (data.colorblind !== undefined) S.colorblind = !!data.colorblind;
       if (data.priorityColors) S.priorityColors = data.priorityColors;
       if (data.taskFontSize)   S.taskFontSize   = data.taskFontSize;
+      if (data.ageThresholds)  S.ageThresholds  = data.ageThresholds;
       // Reconcile order with the restored daily list (self-heals older backups
       // that predate dailyOrder, and drops ids for daily items that are gone).
       applyDailyOrder();

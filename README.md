@@ -30,7 +30,7 @@ Tasks are organized into four sections:
 | **Daily**      | Recurring items. Checkboxes reset automatically at the start of each day. Completed items are hidden until you choose **Show completed**. |
 | **All Tasks**  | The primary task list.                                                       |
 | **Long Term**  | Larger efforts kept separate from the primary list.                          |
-| **Waiting On** | Items blocked on someone else. Displays elapsed wait time, highlighted amber at 4 days and red at 8 days. |
+| **Waiting On** | Items blocked on someone else. Displays elapsed wait time, highlighted amber at 4 days and red at 8 days by default (adjustable). |
 
 ### Features
 
@@ -68,6 +68,10 @@ Tasks are organized into four sections:
   colorblindness.
 - **Adjustable text size**: Settings → Display → Task Font Size sets the size of task text
   in 1px steps (10–28px, default 15px) with a live preview. Subtasks are 2px smaller.
+- **Age chip colors**: Each task shows how old it is (Waiting On: how long it has been
+  waiting). Settings → Display → Age Chip Colors sets, in days, when that chip turns amber
+  and then red, separately for All Tasks & Long Term and for Waiting On (default 4 and
+  8 days). Red can never come before amber.
 - **Responsive layout**: Three columns on large screens, a tighter three-column layout on
   laptop-size screens (1600px and below), and a single column below 900px.
 - **Clear completed**: Records completed tasks for analytics, removes them from the list,
@@ -174,6 +178,7 @@ State changes follow a single pattern throughout the code: **update the `S` obje
 | Colorblind palette                        | `PRIORITY_COLORBLIND` ~546                                 |
 | Readable text colors (contrast)           | `readableOn`, `applyReadableColors` ~618                   |
 | Task font size                            | `TASK_FONT_DEFAULT`, `setTaskFontSize` ~549                |
+| Age chip color thresholds                 | `ageThresholds`, `waitingAgeStyle` ~779                    |
 | Snooze / hidden-until logic               | `isHidden` ~769                                            |
 | Tag filter                                | `renderTagFilter`, `refreshTagFilter` ~781                 |
 | Sort order                                | `sortedTasks` ~814                                         |
