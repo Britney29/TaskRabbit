@@ -60,9 +60,9 @@ Tasks are organized into four sections:
 - **Analytics**: Charts for completion trends, priority distribution, and the age of open
   tasks.
 - **Themes**: Eight built-in themes: four light (Meadow, Sky, Sunset, Lavender) and four
-  dark (Midnight, Forest, Ocean, Ember). Ember is an orange dark theme, a counterpart to
-  Sunset. Text colors are adjusted automatically so every theme meets a 4.5:1 contrast
-  ratio. Meadow uses dark green header text on a slightly lighter header bar.
+  dark (Forest, Ocean, Ember, Grape). Ember and Grape are the dark counterparts to Sunset
+  and Lavender. Text colors are adjusted automatically so every theme meets a 4.5:1
+  contrast ratio. Meadow uses dark green header text on a slightly lighter header bar.
 - **Colorblind mode**: Settings → Display → Colorblind Mode switches priority and due-date
   colors to the Okabe-Ito palette, which stays distinct for red-green and blue-yellow
   colorblindness.
