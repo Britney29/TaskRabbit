@@ -2584,7 +2584,7 @@ function renderSettingsContent() {
         <label style="display:flex;align-items:center;gap:8px;margin-top:8px;font-weight:normal;cursor:pointer;text-transform:none;letter-spacing:0;font-size:13px;color:var(--text)">
           <input type="checkbox" id="age-colors-toggle" style="width:auto" ${S.ageColors !== false ? 'checked' : ''}
                  onchange="S.ageColors=this.checked;saveState();render();switchSettingsTab('visual')">
-          Color age chips amber and red as tasks get older
+          Color age chips as tasks get older
         </label>
         <div style="font-size:11px;color:var(--text-muted);margin-top:4px">How many days old a task gets before its age chip turns amber, then red.</div>
         <div style="display:flex;flex-direction:column;gap:8px;margin-top:8px;${S.ageColors === false ? 'opacity:.5;pointer-events:none' : ''}">
