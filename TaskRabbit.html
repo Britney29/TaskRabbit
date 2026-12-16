@@ -531,6 +531,7 @@ const THEMES = {
   midnight:     { '--bg':'#1a1a2e','--surface':'#252545','--surface-daily':'#0f3460','--surface2':'#2d2d55','--border':'#404070','--text':'#e0e0f0','--text-muted':'#8888b0','--accent':'#4a8fdf','--daily-text':'#a0b8e8','--warning':'#d4c030','--waiting-header':'#d4a050' },
   'dark-forest':{ '--bg':'#0f1f0f','--surface':'#1a341a','--surface-daily':'#0a3818','--surface2':'#1f3e1f','--border':'#2d5e2d','--text':'#c5e0c5','--text-muted':'#68a068','--accent':'#45b845','--daily-text':'#88d4a0','--warning':'#d4c030','--waiting-header':'#d4a050' },
   'dark-ocean': { '--bg':'#0d1a25','--surface':'#152d42','--surface-daily':'#0a2050','--surface2':'#1c3850','--border':'#2a5070','--text':'#b8d4ee','--text-muted':'#5088b0','--accent':'#3d9fe0','--daily-text':'#88c4e8','--warning':'#d4c030','--waiting-header':'#d4a050' },
+  ember:        { '--bg':'#1c100a','--surface':'#2e1a10','--surface-daily':'#4a1d06','--surface2':'#3a2214','--border':'#6b3a1c','--text':'#f6e2d0','--text-muted':'#c89070','--accent':'#ff7a1a','--daily-text':'#ffb878','--warning':'#d4c030','--waiting-header':'#d4a050' },
 };
 const THEME_META = {
   forest:       { label:'Meadow',      bg:'#a3b18a', accent:'#344e41', mode:'light' },
@@ -540,6 +541,7 @@ const THEME_META = {
   midnight:     { label:'Midnight',    bg:'#1a1a2e', accent:'#4a8fdf', mode:'dark'  },
   'dark-forest':{ label:'Forest',      bg:'#0f1f0f', accent:'#45b845', mode:'dark'  },
   'dark-ocean': { label:'Ocean',       bg:'#0d1a25', accent:'#3d9fe0', mode:'dark'  },
+  ember:        { label:'Ember',       bg:'#1c100a', accent:'#ff7a1a', mode:'dark'  },
 };
 const PRIORITY_DEFAULTS = { urgent:'#fa5252', high:'#fd7e14', medium:'#40c057', low:'#9b7bc4' };
 // Colorblind mode: Okabe-Ito colors, which stay distinct with red-green and blue-yellow colorblindness.
@@ -639,7 +641,8 @@ function applyReadableColors(theme, pc, darkTheme) {
   const chipBase = S.colorblind
     ? { overdue: PRIORITY_COLORBLIND.urgent, today: PRIORITY_COLORBLIND.high, tomorrow: '#b8a000' }
     : { overdue: '#c92a2a', today: '#d96a1f', tomorrow: '#8a6d00' };
-  Object.entries(chipBase).forEach(([k, c]) => set('--chip-' + k, readableOn(c, [surface, surface2])));
+  // Tags sit on a light tint of their own color, so aim a little above 4.5:1.
+  Object.entries(chipBase).forEach(([k, c]) => set('--chip-' + k, readableOn(c, [surface, surface2], 5)));
 }
 
 function applyTheme() {
