@@ -460,7 +460,7 @@ let S = {
   priorityColors: { urgent:'#fa5252', high:'#fd7e14', medium:'#40c057', low:'#9b7bc4' },
   taskFontSize: 15,
   // Days before a task's age chip turns amber (warn) and red (alert).
-  ageThresholds: { main: { warn: 3, alert: 7 }, waiting: { warn: 3, alert: 7 } },
+  ageThresholds: { main: { warn: 3, alert: 7 }, longterm: { warn: 3, alert: 7 }, waiting: { warn: 3, alert: 7 } },
 };
 
 // Tracks which tags are selected in the add forms (not persisted)
@@ -499,6 +499,11 @@ function loadState() {
         ['main', 'waiting'].forEach(sec => {
           if (S.ageThresholds && old(S.ageThresholds[sec])) S.ageThresholds[sec] = { warn: 3, alert: 7 };
         });
+        migrated = true;
+      }
+      // Migrate: Long Term used to share All Tasks' thresholds; start it from those.
+      if (S.ageThresholds && !S.ageThresholds.longterm && S.ageThresholds.main) {
+        S.ageThresholds.longterm = { ...S.ageThresholds.main };
         migrated = true;
       }
       if (migrated) saveState();
@@ -784,7 +789,7 @@ function fmtWaitingAge(isoStr) {
 
 const AGE_THRESHOLD_DEFAULTS = { warn: 3, alert: 7 };
 
-// section: 'main' (All Tasks and Long Term) or 'waiting' (Waiting On)
+// section: 'main' (All Tasks), 'longterm' (Long Term) or 'waiting' (Waiting On)
 function ageThresholds(section) {
   const t = (S.ageThresholds || {})[section] || {};
   return { warn: t.warn ?? AGE_THRESHOLD_DEFAULTS.warn, alert: t.alert ?? AGE_THRESHOLD_DEFAULTS.alert };
@@ -812,7 +817,7 @@ function setAgeThreshold(section, level, value) {
 }
 
 function resetAgeThresholds() {
-  S.ageThresholds = { main: { ...AGE_THRESHOLD_DEFAULTS }, waiting: { ...AGE_THRESHOLD_DEFAULTS } };
+  S.ageThresholds = { main: { ...AGE_THRESHOLD_DEFAULTS }, longterm: { ...AGE_THRESHOLD_DEFAULTS }, waiting: { ...AGE_THRESHOLD_DEFAULTS } };
   saveState();
   render();
   switchSettingsTab('visual');
@@ -1376,7 +1381,7 @@ function renderTaskItem(t, num, isWaiting = false) {
         <div class="task-meta" onclick="event.stopPropagation()">
           <button class="btn-icon btn-add-step" title="Add step" onclick="openAddStep('${t.id}')">+</button>
           <button class="btn-icon btn-edit" title="Edit task" onclick="openEditModal('${t.id}')">✎</button>
-          ${ageSince ? `<span class="due-chip" style="${waitingAgeStyle(ageSince, isWaiting ? 'waiting' : 'main')}">${fmtWaitingAge(ageSince)} old</span>` : ''}
+          ${ageSince ? `<span class="due-chip" style="${waitingAgeStyle(ageSince, isWaiting ? 'waiting' : t.longTerm ? 'longterm' : 'main')}">${fmtWaitingAge(ageSince)} old</span>` : ''}
           ${t.dueDate ? `<span class="due-chip ${ds}">Due ${fmtDate(t.dueDate)}${dueSuffix}</span>` : ''}
           ${rollup.status ? `<span class="subrollup-chip ${rollup.status}" title="${rollupLabel}">↘ ${rollupLabel}</span>` : ''}
           ${isHidden(t) ? `<span class="tag">⏰ shows ${fmtDate(t.hideUntil)}</span>` : ''}
@@ -2575,7 +2580,7 @@ function renderSettingsContent() {
         <label>Age Chip Colors</label>
         <div style="font-size:11px;color:var(--text-muted);margin-top:4px">How many days old a task gets before its age chip turns amber, then red.</div>
         <div style="display:flex;flex-direction:column;gap:8px;margin-top:8px">
-          ${[['main','All Tasks &amp; Long Term'],['waiting','Waiting On']].map(([sec, label]) => {
+          ${[['main','All Tasks'],['longterm','Long Term'],['waiting','Waiting On']].map(([sec, label]) => {
             const th = ageThresholds(sec);
             const num = (level, color) => `<input type="number" min="1" max="999" value="${th[level]}"
                      id="age-${sec}-${level}" onchange="setAgeThreshold('${sec}','${level}',this.value)"

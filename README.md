@@ -70,7 +70,7 @@ Tasks are organized into four sections:
   in 1px steps (10–28px, default 15px) with a live preview. Subtasks are 2px smaller.
 - **Age chip colors**: Each task shows how old it is (Waiting On: how long it has been
   waiting). Settings → Display → Age Chip Colors sets, in days, when that chip turns amber
-  and then red, separately for All Tasks & Long Term and for Waiting On (default 3 and
+  and then red, separately for All Tasks, Long Term, and Waiting On (default 3 and
   7 days). Red can never come before amber.
 - **Responsive layout**: Three columns on large screens, a tighter three-column layout on
   laptop-size screens (1600px and below), and a single column below 900px.
