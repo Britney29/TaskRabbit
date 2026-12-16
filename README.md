@@ -61,8 +61,8 @@ Tasks are organized into four sections:
   tasks.
 - **Themes**: Seven built-in themes: Forest, Ocean, Sunset, Lavender, Midnight, Dark
   Forest, and Dark Ocean. Text colors are adjusted automatically so every theme meets
-  a 4.5:1 contrast ratio. The one exception is Forest, whose section headers use a
-  chosen dark green (about 3.2:1) instead of near-black.
+  a 4.5:1 contrast ratio. Forest uses dark green header text on a slightly lighter
+  header bar.
 - **Colorblind mode**: Settings → Display → Colorblind Mode switches priority and due-date
   colors to the Okabe-Ito palette, which stays distinct for red-green and blue-yellow
   colorblindness.

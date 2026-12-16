@@ -87,7 +87,7 @@ button:hover { opacity: .88; }
 .section-header {
   display: flex; align-items: center; gap: 8px;
   margin-bottom: 10px; padding: 6px 10px;
-  background: var(--border); border-radius: var(--radius);
+  background: var(--section-bg, var(--border)); border-radius: var(--radius);
   cursor: pointer; user-select: none;
 }
 .section-header h2 { font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: .08em; color: var(--on-border); }
@@ -102,7 +102,7 @@ button:hover { opacity: .88; }
 .filters-bar {
   display: flex; gap: 8px; flex-wrap: wrap; align-items: center;
   margin-bottom: 12px; padding: 8px 12px;
-  background: var(--border); border-radius: var(--radius);
+  background: var(--section-bg, var(--border)); border-radius: var(--radius);
   border: 1px solid var(--border);
 }
 .btn-plus { font-size: 1.45em; font-weight: 800; line-height: 0; vertical-align: -0.1em; margin-right: 1px; }
@@ -628,6 +628,9 @@ function applyReadableColors(theme, pc, darkTheme) {
   set('--pri-text', readableOn(theme['--text'], surface2));                     // unselected priority buttons
   // Section headers and filter bar. A theme can pick its own color ('--on-border').
   set('--on-border', theme['--on-border'] || readableOn(theme['--daily-text'], theme['--border']));
+  // Header bars normally use the border color. When a theme picks its own header text
+  // color, the bar is lightened or darkened just enough for that text to read.
+  set('--section-bg', theme['--on-border'] ? readableOn(theme['--border'], theme['--on-border']) : theme['--border']);
   set('--header-fg', readableOn(theme['--daily-text'], headerBg));            // top bar
   Object.keys(PRIORITY_DEFAULTS).forEach(p => {
     set('--on-' + p, readableOn(theme['--daily-text'], pc[p] || PRIORITY_DEFAULTS[p]));
@@ -783,7 +786,7 @@ function renderTagFilter(tags = allTags()) {
   if (!tags.length) return '';
   return `
     <label style="font-size:11px;font-weight:600;color:var(--on-border)">Tag</label>
-    <select style="font-size:12px;padding:4px 22px 4px 7px;background:var(--border);color:var(--on-border);border:1px solid var(--text-muted)" onchange="S.filterTag=this.value;saveState();rerenderMainList();rerenderWaitingList();rerenderLongTermList()">
+    <select style="font-size:12px;padding:4px 22px 4px 7px;background:var(--section-bg, var(--border));color:var(--on-border);border:1px solid var(--text-muted)" onchange="S.filterTag=this.value;saveState();rerenderMainList();rerenderWaitingList();rerenderLongTermList()">
       <option value="">All</option>
       ${tags.map(t => `<option value="${escHtml(t)}" ${S.filterTag===t?'selected':''}>${escHtml(t)}</option>`).join('')}
     </select>`;
@@ -1100,7 +1103,7 @@ function render() {
           <span style="width:1px;height:16px;background:var(--border);margin:0 4px"></span>
           <span class="filter-pair">
           <label style="font-size:11px;font-weight:600;color:var(--on-border);white-space:nowrap">Sort by</label>
-          <select style="font-size:12px;padding:4px 22px 4px 7px;background:var(--border);color:var(--on-border);border:1px solid var(--text-muted)" onchange="S.sortBy=this.value;saveState();rerenderMainList();rerenderLongTermList()">
+          <select style="font-size:12px;padding:4px 22px 4px 7px;background:var(--section-bg, var(--border));color:var(--on-border);border:1px solid var(--text-muted)" onchange="S.sortBy=this.value;saveState();rerenderMainList();rerenderLongTermList()">
             <option value="priority" ${S.sortBy==='priority'?'selected':''}>Priority</option>
             <option value="due"      ${S.sortBy==='due'     ?'selected':''}>Due Date</option>
             <option value="newest"   ${S.sortBy==='newest'  ?'selected':''}>Newest</option>
@@ -1110,7 +1113,7 @@ function render() {
           </span>
           <span class="filter-pair">
           <label style="font-size:11px;font-weight:600;color:var(--on-border)">Priority</label>
-          <select style="font-size:12px;padding:4px 22px 4px 7px;background:var(--border);color:var(--on-border);border:1px solid var(--text-muted)" onchange="S.filterPriority=this.value;saveState();rerenderMainList();rerenderLongTermList()">
+          <select style="font-size:12px;padding:4px 22px 4px 7px;background:var(--section-bg, var(--border));color:var(--on-border);border:1px solid var(--text-muted)" onchange="S.filterPriority=this.value;saveState();rerenderMainList();rerenderLongTermList()">
             <option value="">All</option>
             <option value="urgent" ${S.filterPriority==='urgent'?'selected':''}>Urgent</option>
             <option value="high"   ${S.filterPriority==='high'  ?'selected':''}>High</option>
@@ -1130,12 +1133,12 @@ function render() {
           <span class="section-toggle">${S.mainOpen ? '▼' : '▶'}</span>
           <h2>All Tasks</h2>
           <span class="section-badge" id="badge-main">${activeCount} active</span>
-          <input type="text" placeholder="Search…" style="width:225px;padding:4px 10px;font-size:12px;margin-left:8px;background:var(--border);color:var(--on-border);border:1px solid var(--text-muted)"
+          <input type="text" placeholder="Search…" style="width:225px;padding:4px 10px;font-size:12px;margin-left:8px;background:var(--section-bg, var(--border));color:var(--on-border);border:1px solid var(--text-muted)"
                  value="${escHtml(S.filterSearch)}"
                  onclick="event.stopPropagation()"
                  oninput="S.filterSearch=this.value;saveState();rerenderMainList();rerenderWaitingList();rerenderLongTermList()"
                  onkeydown="if(event.key==='Escape'){S.filterSearch='';this.value='';saveState();rerenderMainList();rerenderWaitingList();rerenderLongTermList()}">
-          <button style="margin-left:8px;font-family:inherit;font-size:12px;border:1px solid var(--text-muted);border-radius:6px;padding:4px 8px;background:var(--border);color:var(--on-border);cursor:pointer;display:inline-flex;align-items:center;line-height:1" onclick="event.stopPropagation();openAnalyticsModal()" title="Analytics" aria-label="Analytics"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="6" y1="20" x2="6" y2="14"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="18" y1="20" x2="18" y2="10"/></svg></button>
+          <button style="margin-left:8px;font-family:inherit;font-size:12px;border:1px solid var(--text-muted);border-radius:6px;padding:4px 8px;background:var(--section-bg, var(--border));color:var(--on-border);cursor:pointer;display:inline-flex;align-items:center;line-height:1" onclick="event.stopPropagation();openAnalyticsModal()" title="Analytics" aria-label="Analytics"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="6" y1="20" x2="6" y2="14"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="18" y1="20" x2="18" y2="10"/></svg></button>
           <button class="btn-primary btn-sm" style="margin-left:auto" onclick="event.stopPropagation();openAddForm('main')"><span class="btn-plus">+</span> Task</button>
         </div>
         <div class="${S.mainOpen ? '' : 'section-collapsed'}">
