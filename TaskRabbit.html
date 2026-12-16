@@ -460,6 +460,7 @@ let S = {
   priorityColors: { urgent:'#fa5252', high:'#fd7e14', medium:'#40c057', low:'#9b7bc4' },
   taskFontSize: 15,
   // Days before a task's age chip turns amber (warn) and red (alert).
+  ageColors: true,        // age chips turn amber/red as tasks get older
   ageThresholds: { main: { warn: 3, alert: 7 }, longterm: { warn: 3, alert: 7 }, waiting: { warn: 3, alert: 7 } },
 };
 
@@ -482,7 +483,7 @@ function loadState() {
     if (!raw) raw = localStorage.getItem('taskmanager_v2');
     if (raw) {
       const saved = JSON.parse(raw);
-      ['tasks','daily','tagList','dailyLastReset','dailyOpen','showDailyDone','mainOpen','longTermOpen','waitingOpen','filterSearch','filterPriority','filterTag','analyticsSnapshots','sortBy','dailyOrder','completedTaskLog','theme','colorMode','showDone','colorblind','showHidden','priorityColors','taskFontSize','ageThresholds'].forEach(k => {
+      ['tasks','daily','tagList','dailyLastReset','dailyOpen','showDailyDone','mainOpen','longTermOpen','waitingOpen','filterSearch','filterPriority','filterTag','analyticsSnapshots','sortBy','dailyOrder','completedTaskLog','theme','colorMode','showDone','colorblind','showHidden','priorityColors','taskFontSize','ageColors','ageThresholds'].forEach(k => {
         if (saved[k] !== undefined) S[k] = saved[k];
       });
       // Migrate: tasks with no priority become 'low'
@@ -530,6 +531,7 @@ function saveState() {
     showHidden: S.showHidden,
     priorityColors: S.priorityColors,
     taskFontSize: S.taskFontSize,
+    ageColors: S.ageColors,
     ageThresholds: S.ageThresholds,
     ageDefaultsV2: true,
   };
@@ -798,6 +800,7 @@ function ageThresholds(section) {
 function waitingAgeStyle(isoStr, section = 'waiting') {
   const days = Math.floor((Date.now() - new Date(isoStr).getTime()) / 86400000);
   const th = ageThresholds(section);
+  if (S.ageColors === false) return 'color:var(--text-muted);background:var(--surface2)';
   if (days >= th.alert) return 'color:var(--chip-overdue);background:rgba(201,42,42,0.11)';
   if (days >= th.warn)  return 'color:var(--chip-today);background:rgba(217,106,31,0.11)';
   return 'color:var(--text-muted);background:var(--surface2)';
@@ -2578,8 +2581,13 @@ function renderSettingsContent() {
       </div>
       <div class="form-group" style="margin-top:16px">
         <label>Age Chip Colors</label>
+        <label style="display:flex;align-items:center;gap:8px;margin-top:8px;font-weight:normal;cursor:pointer;text-transform:none;letter-spacing:0;font-size:13px;color:var(--text)">
+          <input type="checkbox" id="age-colors-toggle" style="width:auto" ${S.ageColors !== false ? 'checked' : ''}
+                 onchange="S.ageColors=this.checked;saveState();render();switchSettingsTab('visual')">
+          Color age chips amber and red as tasks get older
+        </label>
         <div style="font-size:11px;color:var(--text-muted);margin-top:4px">How many days old a task gets before its age chip turns amber, then red.</div>
-        <div style="display:flex;flex-direction:column;gap:8px;margin-top:8px">
+        <div style="display:flex;flex-direction:column;gap:8px;margin-top:8px;${S.ageColors === false ? 'opacity:.5;pointer-events:none' : ''}">
           ${[['main','All Tasks'],['longterm','Long Term'],['waiting','Waiting On']].map(([sec, label]) => {
             const th = ageThresholds(sec);
             const num = (level, color) => `<input type="number" min="1" max="999" value="${th[level]}"
@@ -2665,6 +2673,7 @@ function backupTasks() {
     colorblind: S.colorblind,
     priorityColors: S.priorityColors,
     taskFontSize: S.taskFontSize,
+    ageColors: S.ageColors,
     ageThresholds: S.ageThresholds,
   };
   // Blob rather than a data: URL — data: URLs have browser length limits, and the
@@ -2700,6 +2709,7 @@ function restoreBackup(input) {
       if (data.colorblind !== undefined) S.colorblind = !!data.colorblind;
       if (data.priorityColors) S.priorityColors = data.priorityColors;
       if (data.taskFontSize)   S.taskFontSize   = data.taskFontSize;
+      if (data.ageColors !== undefined) S.ageColors = !!data.ageColors;
       if (data.ageThresholds)  S.ageThresholds  = data.ageThresholds;
       // Reconcile order with the restored daily list (self-heals older backups
       // that predate dailyOrder, and drops ids for daily items that are gone).
