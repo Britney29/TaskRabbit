@@ -1,0 +1,14 @@
+# Your task data. Backups are personal and can contain anything you wrote down --
+# keep them somewhere private (cloud storage, an encrypted drive), not in a repo.
+Backups/
+taskrabbit-backup-*.json
+
+# Old export file from a tool that's since been removed.
+# This pattern stays so a stale copy can't be committed.
+delorean-export.json
+
+# OS / editor noise
+Thumbs.db
+desktop.ini
+.DS_Store
+*.swp
