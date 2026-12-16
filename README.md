@@ -60,7 +60,7 @@ Tasks are organized into four sections:
 - **Analytics**: Charts for completion trends, priority distribution, and the age of open
   tasks.
 - **Themes**: Seven built-in themes: four light (Meadow, Sky, Sunset, Lavender) and three
-  dark (Midnight, Dark Forest, Dark Ocean). Text colors are adjusted automatically so every
+  dark (Midnight, Forest, Ocean). Text colors are adjusted automatically so every
   theme meets a 4.5:1 contrast ratio. Meadow uses dark green header text on a slightly
   lighter header bar.
 - **Colorblind mode**: Settings → Display → Colorblind Mode switches priority and due-date
