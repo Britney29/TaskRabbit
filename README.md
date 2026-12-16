@@ -118,7 +118,7 @@ off-screen browser window, which saves the task and closes itself (see
 - Tag options in the hotkey window come from the `TAG_CHOICES` list at the top of the
   script. This list is not synchronized with the application's tags and must be updated
   separately.
-- On macOS and Linux this file is not needed. Tasks can be added with the `+ Add Task`
+- On macOS and Linux this file is not needed. Tasks can be added with the `+ Task`
   button.
 
 ---

@@ -105,6 +105,7 @@ button:hover { opacity: .88; }
   background: var(--border); border-radius: var(--radius);
   border: 1px solid var(--border);
 }
+.btn-plus { font-size: 1.45em; font-weight: 800; line-height: 0; vertical-align: -0.1em; margin-right: 1px; }
 .filter-pair { display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; }
 .filter-pair:empty { display: none; }
 .filters-bar label { font-size: 11px; font-weight: 600; color: var(--daily-text); text-transform: uppercase; letter-spacing: .04em; }
@@ -378,6 +379,10 @@ body.popup-mode {
 .daily-item .btn-icon { color: rgba(184,240,204,.6); }
 .daily-item .btn-icon:hover { color: var(--daily-text); background: rgba(255,255,255,.1); }
 .daily-item input[type="checkbox"] { accent-color: var(--daily-text); }
+/* Completed daily tasks gray out the same way as completed tasks in All Tasks */
+.daily-item.done { background: var(--surface) !important; color: var(--text-muted); }
+.daily-item.done .task-text { color: var(--text-muted); }
+.daily-item.done .daily-num-input { color: var(--text-muted); }
 .drag-handle { cursor: grab; color: var(--border); font-size: 16px; padding: 0 4px; flex-shrink: 0; user-select: none; line-height: 1; align-self: center; }
 .drag-handle:hover { color: var(--text-muted); }
 .daily-num { font-size: 13px; font-weight: 700; color: var(--text-muted); min-width: 18px; text-align: right; flex-shrink: 0; }
@@ -451,6 +456,7 @@ let S = {
   sortBy: 'priority',
   showHidden: false,
   dailyOpen: true,
+  showDailyDone: false,   // completed daily tasks stay hidden unless this is on
   mainOpen: true,
   longTermOpen: true,
   waitingOpen: true,
@@ -464,11 +470,9 @@ let S = {
 };
 
 // Tracks which tags are selected in the add forms (not persisted)
-let _addFormTags = new Set();
-let _addFormSubtasks = [];
+let _addFormTags = new Set();      // subtasks for the add forms live in _formSubtasks
 let _waitingAddFormTags = new Set();
 let _longTermAddFormTags = new Set();
-let _longTermAddFormSubtasks = [];
 let _analyticsPeriod = 'weekly';
 let _analyticsTab = 'now';
 let _settingsTab = 'general';
@@ -484,7 +488,7 @@ function loadState() {
     if (!raw) raw = localStorage.getItem('taskmanager_v2');
     if (raw) {
       const saved = JSON.parse(raw);
-      ['tasks','daily','tagList','dailyLastReset','dailyOpen','mainOpen','longTermOpen','waitingOpen','filterSearch','filterPriority','filterTag','analyticsSnapshots','sortBy','dailyOrder','completedTaskLog','theme','colorMode','showDone','showHidden','priorityColors','taskFontSize'].forEach(k => {
+      ['tasks','daily','tagList','dailyLastReset','dailyOpen','showDailyDone','mainOpen','longTermOpen','waitingOpen','filterSearch','filterPriority','filterTag','analyticsSnapshots','sortBy','dailyOrder','completedTaskLog','theme','colorMode','showDone','showHidden','priorityColors','taskFontSize'].forEach(k => {
         if (saved[k] !== undefined) S[k] = saved[k];
       });
       // Migrate: tasks with no priority become 'low'
@@ -504,7 +508,7 @@ function saveState() {
   const toSave = {
     tasks: S.tasks, daily: S.daily, tagList: S.tagList,
     dailyLastReset: S.dailyLastReset,
-    dailyOpen: S.dailyOpen, mainOpen: S.mainOpen, longTermOpen: S.longTermOpen, waitingOpen: S.waitingOpen,
+    dailyOpen: S.dailyOpen, showDailyDone: S.showDailyDone, mainOpen: S.mainOpen, longTermOpen: S.longTermOpen, waitingOpen: S.waitingOpen,
     filterSearch: S.filterSearch,
     filterPriority: S.filterPriority,
     filterTag: S.filterTag,
@@ -990,6 +994,7 @@ function render() {
           <span class="section-toggle">${S.dailyOpen ? '▼' : '▶'}</span>
           <h2>Daily Tasks</h2>
           <span class="section-badge" id="badge-daily">${dailyLeft}/${S.daily.length} left</span>
+          <button class="btn-primary btn-sm" style="margin-left:auto" onclick="event.stopPropagation();openAddForm('daily')" title="Add daily task" aria-label="Add daily task"><span class="btn-plus">+</span></button>
         </div>
         <div class="${S.dailyOpen ? '' : 'section-collapsed'}">
           <div id="daily-add-form" class="add-form">
@@ -1000,15 +1005,8 @@ function render() {
               <button class="btn-primary btn-sm" onclick="addDaily()">Add</button>
             </div>
           </div>
-          <div class="task-list" id="daily-list">
-            ${(() => {
-              const vis = S.daily.filter(t => !t.done);
-              if (!S.daily.length) return `<div class="empty-state">No daily tasks yet. <a href="#" onclick="openAddForm('daily');return false">Add one</a></div>`;
-              if (!vis.length) return `<div class="empty-state" style="color:var(--daily-text);font-weight:600">All done! ✓</div>`;
-              return vis.map((t, i) => renderDailyItem(t, i + 1)).join('');
-            })()}
-          </div>
-          <button class="btn-ghost btn-sm" style="margin-top:8px" onclick="openAddForm('daily')">+ Add daily task</button>
+          <div class="task-list" id="daily-list">${dailyListHtml()}</div>
+          <button class="btn-ghost btn-sm" id="btn-daily-done" style="margin-top:8px;${dailyDoneCount() ? '' : 'display:none'}" onclick="toggleShowDailyDone()">${dailyDoneLabel()}</button>
         </div>
       </div>
       </div><!-- end daily-col -->
@@ -1061,50 +1059,11 @@ function render() {
                  oninput="S.filterSearch=this.value;saveState();rerenderMainList();rerenderWaitingList();rerenderLongTermList()"
                  onkeydown="if(event.key==='Escape'){S.filterSearch='';this.value='';saveState();rerenderMainList();rerenderWaitingList();rerenderLongTermList()}">
           <button style="margin-left:8px;font-family:inherit;font-size:12px;border:1px solid var(--text-muted);border-radius:6px;padding:4px 8px;background:var(--border);color:var(--daily-text);cursor:pointer;display:inline-flex;align-items:center;line-height:1" onclick="event.stopPropagation();openAnalyticsModal()" title="Analytics" aria-label="Analytics"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="6" y1="20" x2="6" y2="14"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="18" y1="20" x2="18" y2="10"/></svg></button>
-          <button class="btn-primary btn-sm" style="margin-left:auto" onclick="event.stopPropagation();openAddForm('main')">+ Add Task</button>
+          <button class="btn-primary btn-sm" style="margin-left:auto" onclick="event.stopPropagation();openAddForm('main')"><span class="btn-plus">+</span> Task</button>
         </div>
         <div class="${S.mainOpen ? '' : 'section-collapsed'}">
           <div id="main-add-form" class="add-form">
-            <textarea id="main-text" placeholder="Task description — paste URLs and they'll auto-link..." rows="2" style="width:100%"></textarea>
-            <div class="form-row" style="align-items:center">
-              <input type="hidden" id="main-priority" value="medium">
-              <div class="pri-btn-group" style="flex:0 0 auto">
-                <button type="button" class="pri-btn pri-urgent" onclick="selectAddPriority('urgent')">Critical</button>
-                <button type="button" class="pri-btn pri-high"   onclick="selectAddPriority('high')">High</button>
-                <button type="button" class="pri-btn pri-medium pri-selected" onclick="selectAddPriority('medium')">Medium</button>
-                <button type="button" class="pri-btn pri-low"    onclick="selectAddPriority('low')">Low</button>
-              </div>
-              <label style="display:flex;flex-direction:column;gap:2px;font-size:11px;font-weight:700;color:var(--text-muted);text-transform:uppercase;letter-spacing:.04em;flex:0 0 auto">
-                Due
-                <input type="date" id="main-due" style="font-size:13px">
-              </label>
-              <label style="display:flex;flex-direction:column;gap:2px;font-size:11px;font-weight:700;color:var(--text-muted);text-transform:uppercase;letter-spacing:.04em;flex:0 0 auto">
-                Hide Until
-                <input type="date" id="main-hide" style="font-size:13px">
-              </label>
-            </div>
-            <div id="add-tag-picker" class="tag-picker-row">${renderTagPicker('add')}</div>
-            <div class="form-group" style="margin-top:8px">
-              <label style="font-size:11px;font-weight:700;color:var(--text-muted);text-transform:uppercase;letter-spacing:.04em">Subtasks</label>
-              <div id="add-subtasks-list" style="display:flex;flex-direction:column;gap:5px">${renderAddFormSubtasks()}</div>
-              <div style="display:flex;gap:6px;margin-top:6px">
-                <input type="text" id="add-new-subtask" placeholder="Add subtask…"
-                       onkeydown="if(event.key==='Enter'){event.preventDefault();addFormAddSubtask()}"
-                       style="flex:1">
-                <button type="button" class="btn-primary btn-sm" onclick="addFormAddSubtask()">Add</button>
-              </div>
-            </div>
-            <div class="form-group">
-              <label style="display:flex;align-items:center;gap:8px;font-weight:normal;cursor:pointer;text-transform:none;letter-spacing:0;font-size:13px;color:var(--text)">
-                <input type="checkbox" id="main-longterm" style="width:auto">
-                Long term task
-              </label>
-            </div>
-            <div class="form-actions">
-              <span class="form-hint">Ctrl+Enter to add · Esc to close · Due date & hide-until are optional</span>
-              <button class="btn-ghost btn-sm" onclick="closeForm('main')">Cancel</button>
-              <button class="btn-primary btn-sm" onclick="addTask()">Add Task</button>
-            </div>
+            ${renderAddForm('main')}
           </div>
 
           <div class="task-list" id="main-list">
@@ -1128,27 +1087,15 @@ function render() {
           <span class="section-toggle">${S.waitingOpen ? '▼' : '▶'}</span>
           <h2>Waiting On</h2>
           <span class="section-badge" id="badge-waiting">${waitingTasks.filter(t=>!t.done).length} pending</span>
-          <button class="btn-primary btn-sm" style="margin-left:auto" onclick="event.stopPropagation();openAddForm('waiting')">+ Add</button>
+          <button class="btn-primary btn-sm" style="margin-left:auto" onclick="event.stopPropagation();openAddForm('waiting')"><span class="btn-plus">+</span> Task</button>
         </div>
         <div id="waiting-add-form" class="add-form">
-          <textarea id="waiting-text" placeholder="Waiting on…" rows="2" style="width:100%"></textarea>
-          <div class="form-row" style="align-items:center">
-            <label style="display:flex;flex-direction:column;gap:2px;font-size:11px;font-weight:700;color:var(--text-muted);text-transform:uppercase;letter-spacing:.04em;flex:0 0 auto">
-              Due
-              <input type="date" id="waiting-due" style="font-size:13px">
-            </label>
-          </div>
-          <div id="waiting-add-tag-picker" class="tag-picker-row">${renderTagPicker('waiting-add')}</div>
-          <div class="form-actions">
-            <span class="form-hint">Ctrl+Enter to add · Esc to close</span>
-            <button class="btn-ghost btn-sm" onclick="closeForm('waiting')">Cancel</button>
-            <button class="btn-primary btn-sm" onclick="addWaitingTask()">Add</button>
-          </div>
+          ${renderAddForm('waiting')}
         </div>
         <div class="${S.waitingOpen ? '' : 'section-collapsed'}">
           <div class="task-list" id="waiting-list">
             ${waitingTasks.length === 0
-              ? `<div class="empty-state">No waiting tasks.<br>Add one or drag a task here.</div>`
+              ? `<div class="longterm-empty">Add or drag tasks here to indicate ownership.</div>`
               : waitingTasks.map((t, i) => renderTaskItem(t, i + 1, true)).join('')}
           </div>
         </div>
@@ -1158,37 +1105,15 @@ function render() {
           <span class="section-toggle">${S.longTermOpen ? '▼' : '▶'}</span>
           <h2>Long Term</h2>
           <span class="section-badge" id="badge-longterm">${longTermActive}</span>
-          <button class="btn-primary btn-sm" style="margin-left:auto" onclick="event.stopPropagation();openAddForm('longterm')">+ Add</button>
+          <button class="btn-primary btn-sm" style="margin-left:auto" onclick="event.stopPropagation();openAddForm('longterm')"><span class="btn-plus">+</span> Task</button>
         </div>
         <div id="longterm-add-form" class="add-form">
-          <textarea id="longterm-text" placeholder="Long term task…" rows="2" style="width:100%"></textarea>
-          <div class="form-row" style="align-items:center">
-            <label style="display:flex;flex-direction:column;gap:2px;font-size:11px;font-weight:700;color:var(--text-muted);text-transform:uppercase;letter-spacing:.04em;flex:0 0 auto">
-              Due
-              <input type="date" id="longterm-due" style="font-size:13px">
-            </label>
-          </div>
-          <div id="longterm-add-tag-picker" class="tag-picker-row">${renderTagPicker('longterm-add')}</div>
-          <div class="form-group" style="margin-top:8px">
-            <label style="font-size:11px;font-weight:700;color:var(--text-muted);text-transform:uppercase;letter-spacing:.04em">Subtasks</label>
-            <div id="longterm-subtasks-list" style="display:flex;flex-direction:column;gap:5px">${renderLongTermAddSubtasks()}</div>
-            <div style="display:flex;gap:6px;margin-top:6px">
-              <input type="text" id="longterm-new-subtask" placeholder="Add subtask…"
-                     onkeydown="if(event.key==='Enter'){event.preventDefault();longTermAddSubtaskRow()}"
-                     style="flex:1">
-              <button type="button" class="btn-primary btn-sm" onclick="longTermAddSubtaskRow()">Add</button>
-            </div>
-          </div>
-          <div class="form-actions">
-            <span class="form-hint">Ctrl+Enter to add · Esc to close</span>
-            <button class="btn-ghost btn-sm" onclick="closeForm('longterm')">Cancel</button>
-            <button class="btn-primary btn-sm" onclick="addLongTermTask()">Add</button>
-          </div>
+          ${renderAddForm('longterm')}
         </div>
         <div class="${S.longTermOpen ? '' : 'section-collapsed'}">
           <div class="task-list" id="longterm-list">
             ${longTermTasks.length === 0
-              ? `<div class="longterm-empty">Drag tasks here to keep them visible.</div>`
+              ? `<div class="longterm-empty">Add or drag tasks here to make them long term.</div>`
               : longTermTasks.map((t, i) => renderTaskItem(t, i + 1)).join('')}
           </div>
         </div>
@@ -1228,7 +1153,7 @@ function rerenderList(listId, items, renderFn) {
   const el = document.getElementById(listId);
   if (!el) { render(); return; }
   el.innerHTML = items.length === 0
-    ? `<div class="empty-state">${listId === 'daily-list' ? 'No daily tasks yet.' : listId === 'waiting-list' ? 'No waiting tasks.<br>Drag a task here.' : 'No tasks.'}</div>`
+    ? (listId === 'waiting-list' ? `<div class="longterm-empty">Add or drag tasks here to indicate ownership.</div>` : `<div class="empty-state">${listId === 'daily-list' ? 'No daily tasks yet.' : 'No tasks.'}</div>`)
     : items.map((t, i) => renderFn(t, i + 1)).join('');
   updateBadges();
 }
@@ -1252,21 +1177,38 @@ function rerenderLongTermList() {
   if (!el) { render(); return; }
   tasks = sortedTasks(tasks);
   el.innerHTML = tasks.length === 0
-    ? `<div class="longterm-empty">Drag tasks here to keep them visible.</div>`
+    ? `<div class="longterm-empty">Add or drag tasks here to make them long term.</div>`
     : tasks.map((t, i) => renderTaskItem(t, i + 1)).join('');
   updateBadges();
 }
 
+// Daily list: open tasks first, then completed ones only when "Show completed" is on.
+function dailyListHtml() {
+  if (!S.daily.length) return `<div class="empty-state">No daily tasks yet.</div>`;
+  const open = S.daily.filter(t => !t.done);
+  const done = S.showDailyDone ? S.daily.filter(t => t.done) : [];
+  return [...open, ...done].map((t, i) => renderDailyItem(t, i + 1)).join('');
+}
+
+function dailyDoneCount() { return S.daily.filter(t => t.done).length; }
+function dailyDoneLabel() {
+  return `${S.showDailyDone ? 'Hide' : 'Show'} completed (${dailyDoneCount()})`;
+}
+
+function toggleShowDailyDone() {
+  S.showDailyDone = !S.showDailyDone;
+  saveState();
+  rerenderDailyList();
+}
+
 function rerenderDailyList() {
-  const vis = S.daily.filter(t => !t.done);
   const el = document.getElementById('daily-list');
   if (!el) { render(); return; }
-  if (!S.daily.length) {
-    el.innerHTML = `<div class="empty-state">No daily tasks yet.</div>`;
-  } else if (!vis.length) {
-    el.innerHTML = `<div class="empty-state" style="color:var(--daily-text);font-weight:600">All done! ✓</div>`;
-  } else {
-    el.innerHTML = vis.map((t, i) => renderDailyItem(t, i + 1)).join('');
+  el.innerHTML = dailyListHtml();
+  const btn = document.getElementById('btn-daily-done');
+  if (btn) {
+    btn.textContent = dailyDoneLabel();
+    btn.style.display = dailyDoneCount() ? '' : 'none';
   }
   updateBadges();
 }
@@ -1418,115 +1360,198 @@ function openAddForm(section) {
   if (inp) { inp.focus(); }
 }
 
-// ── Long-term add-form helpers ────────────────────────────────────────────
-function renderLongTermAddSubtasks() {
-  if (!_longTermAddFormSubtasks.length) return '<div style="font-size:12px;color:var(--text-muted);padding:4px 2px">No subtasks yet.</div>';
-  return _longTermAddFormSubtasks.map((s, i) => {
+// ── Add-task forms ──────────────────────────────────────────────────────────
+// All Tasks, Waiting On and Long Term share one form (same fields, same buttons)
+// so they can't drift apart. Only All Tasks has the "Long term task" checkbox.
+const ADD_FORMS = {
+  main:     { placeholder: "Task description — paste URLs and they'll auto-link...",     tagCtx: 'add' },
+  waiting:  { placeholder: "What are you waiting on? — paste URLs and they'll auto-link...", tagCtx: 'waiting-add' },
+  longterm: { placeholder: "Long term task — paste URLs and they'll auto-link...",        tagCtx: 'longterm-add' },
+};
+const TAG_PICKER_IDS = { 'add': 'add-tag-picker', 'waiting-add': 'waiting-add-tag-picker', 'longterm-add': 'longterm-add-tag-picker' };
+const _formSubtasks = { main: [], waiting: [], longterm: [] };
+
+function formTags(section) {
+  return section === 'waiting' ? _waitingAddFormTags : section === 'longterm' ? _longTermAddFormTags : _addFormTags;
+}
+
+function renderAddForm(section) {
+  const cfg = ADD_FORMS[section];
+  const small = 'font-size:11px;font-weight:700;color:var(--text-muted);text-transform:uppercase;letter-spacing:.04em';
+  const dateLbl = `display:flex;flex-direction:column;gap:2px;${small};flex:0 0 auto`;
+  return `
+    <textarea id="${section}-text" placeholder="${cfg.placeholder}" rows="2" style="width:100%"></textarea>
+    <div class="form-row" style="align-items:center">
+      <input type="hidden" id="${section}-priority" value="medium">
+      <div class="pri-btn-group" style="flex:0 0 auto">
+        ${[['urgent','Critical'],['high','High'],['medium','Medium'],['low','Low']].map(([p, label]) =>
+          `<button type="button" class="pri-btn pri-${p}${p === 'medium' ? ' pri-selected' : ''}" onclick="selectAddPriority('${p}','${section}')">${label}</button>`).join('')}
+      </div>
+      <label style="${dateLbl}">Due<input type="date" id="${section}-due" style="font-size:13px"></label>
+      <label style="${dateLbl}">Hide Until<input type="date" id="${section}-hide" style="font-size:13px"></label>
+    </div>
+    <div id="${TAG_PICKER_IDS[cfg.tagCtx]}" class="tag-picker-row">${renderTagPicker(cfg.tagCtx)}</div>
+    <div class="form-group" style="margin-top:8px">
+      <label style="${small}">Subtasks</label>
+      <div id="${section}-subtasks-list" style="display:flex;flex-direction:column;gap:5px">${renderFormSubtasks(section)}</div>
+      <div style="display:flex;gap:6px;margin-top:6px">
+        <input type="text" id="${section}-new-subtask" placeholder="Add subtask…"
+               onkeydown="if(event.key==='Enter'){event.preventDefault();formAddSubtask('${section}')}"
+               style="flex:1">
+        <button type="button" class="btn-primary btn-sm" onclick="formAddSubtask('${section}')">Add</button>
+      </div>
+    </div>
+    ${section === 'main' ? `
+    <div class="form-group" style="flex-direction:row;flex-wrap:wrap;gap:16px">
+      <label style="display:flex;align-items:center;gap:8px;font-weight:normal;cursor:pointer;text-transform:none;letter-spacing:0;font-size:13px;color:var(--text)">
+        <input type="checkbox" id="main-waiting" style="width:auto"
+               onchange="if(this.checked)document.getElementById('main-longterm').checked=false">
+        Waiting on
+      </label>
+      <label style="display:flex;align-items:center;gap:8px;font-weight:normal;cursor:pointer;text-transform:none;letter-spacing:0;font-size:13px;color:var(--text)">
+        <input type="checkbox" id="main-longterm" style="width:auto"
+               onchange="if(this.checked)document.getElementById('main-waiting').checked=false">
+        Long term task
+      </label>
+    </div>` : ''}
+    <div class="form-actions">
+      <span class="form-hint">Ctrl+Enter to add · Esc to close · Due date & hide-until are optional</span>
+      <button class="btn-ghost btn-sm" onclick="closeForm('${section}')">Cancel</button>
+      <button class="btn-primary btn-sm" onclick="submitAddForm('${section}')">Add Task</button>
+    </div>`;
+}
+
+function renderFormSubtasks(section) {
+  const subs = _formSubtasks[section];
+  if (!subs.length) return '<div style="font-size:12px;color:var(--text-muted);padding:4px 2px">No subtasks yet.</div>';
+  return subs.map((s, i) => {
     const sds = s.done ? '' : dateStatus(s.dueDate);
     return `
       <div class="modal-subtask-row ${s.done?'done':''}" data-sub-id="${s.id}">
-        <input type="checkbox" ${s.done?'checked':''} onchange="longTermToggleSubtask('${s.id}')" title="Mark done">
+        <input type="checkbox" ${s.done?'checked':''} onchange="formToggleSubtask('${section}','${s.id}')" title="Mark done">
         <span class="subtask-letter">${subtaskLabel(i)})</span>
         <input type="text" class="modal-subtask-text" value="${escHtml(s.text)}"
-               onchange="longTermUpdateSubtaskText('${s.id}',this.value)">
+               onchange="formUpdateSubtaskText('${section}','${s.id}',this.value)">
         <input type="date" class="modal-subtask-date ${sds}" value="${s.dueDate||''}"
-               onchange="longTermUpdateSubtaskDate('${s.id}',this.value)" title="Due date">
-        <button class="btn-icon btn-delete" onclick="longTermRemoveSubtask('${s.id}')" title="Remove">✕</button>
+               onchange="formUpdateSubtaskDate('${section}','${s.id}',this.value)" title="Due date">
+        <button class="btn-icon btn-delete" onclick="formRemoveSubtask('${section}','${s.id}')" title="Remove">✕</button>
       </div>`;
   }).join('');
 }
 
-function refreshLongTermAddSubtasks() {
-  const el = document.getElementById('longterm-subtasks-list');
-  if (el) el.innerHTML = renderLongTermAddSubtasks();
+function refreshFormSubtasks(section) {
+  const el = document.getElementById(section + '-subtasks-list');
+  if (el) el.innerHTML = renderFormSubtasks(section);
 }
 
-function longTermAddSubtaskRow() {
-  const input = document.getElementById('longterm-new-subtask');
+function formAddSubtask(section) {
+  const input = document.getElementById(section + '-new-subtask');
   const text = (input.value || '').trim();
   if (!text) return;
-  _longTermAddFormSubtasks.push({ id: uid(), text, done: false, dueDate: null, createdAt: new Date().toISOString() });
-  refreshLongTermAddSubtasks();
+  _formSubtasks[section].push({ id: uid(), text, done: false, dueDate: null, createdAt: new Date().toISOString() });
+  refreshFormSubtasks(section);
   input.value = '';
   input.focus();
 }
 
-function longTermRemoveSubtask(subId) {
-  _longTermAddFormSubtasks = _longTermAddFormSubtasks.filter(s => s.id !== subId);
-  refreshLongTermAddSubtasks();
+function formRemoveSubtask(section, subId) {
+  const subs = _formSubtasks[section];
+  const i = subs.findIndex(s => s.id === subId);
+  if (i !== -1) subs.splice(i, 1);
+  refreshFormSubtasks(section);
 }
 
-function longTermUpdateSubtaskText(subId, val) {
-  const sub = _longTermAddFormSubtasks.find(s => s.id === subId);
-  if (!sub) return;
+function formUpdateSubtaskText(section, subId, val) {
+  const sub = _formSubtasks[section].find(s => s.id === subId);
   const trimmed = (val || '').trim();
-  if (trimmed) sub.text = trimmed;
+  if (sub && trimmed) sub.text = trimmed;
 }
 
-function longTermUpdateSubtaskDate(subId, val) {
-  const sub = _longTermAddFormSubtasks.find(s => s.id === subId);
+function formUpdateSubtaskDate(section, subId, val) {
+  const sub = _formSubtasks[section].find(s => s.id === subId);
   if (!sub) return;
   sub.dueDate = val || null;
-  refreshLongTermAddSubtasks();
+  refreshFormSubtasks(section);
 }
 
-function longTermToggleSubtask(subId) {
-  const sub = _longTermAddFormSubtasks.find(s => s.id === subId);
+function formToggleSubtask(section, subId) {
+  const sub = _formSubtasks[section].find(s => s.id === subId);
   if (!sub) return;
   sub.done = !sub.done;
-  refreshLongTermAddSubtasks();
+  if (sub.done) sub.completedAt = new Date().toISOString();
+  else delete sub.completedAt;
+  refreshFormSubtasks(section);
 }
 
-function addLongTermTask() {
-  const text = (document.getElementById('longterm-text').value||'').trim();
-  if (!text) { document.getElementById('longterm-text').focus(); return; }
-  const dueDate = document.getElementById('longterm-due').value || null;
-  const tags = [..._longTermAddFormTags];
-  const subtasks = _longTermAddFormSubtasks.map(s => ({ id: s.id, text: s.text, done: !!s.done, dueDate: s.dueDate || null, createdAt: s.createdAt || new Date().toISOString(), ...(s.completedAt ? { completedAt: s.completedAt } : {}) }));
-  S.tasks.push({ id: uid(), text, priority: 'medium', tags, dueDate, hideUntil: null, done: false, subtasks, longTerm: true, createdAt: new Date().toISOString() });
-  saveState();
-  rerenderLongTermList();
-  document.getElementById('longterm-text').value = '';
-  document.getElementById('longterm-due').value = '';
-  _longTermAddFormTags.clear();
-  _longTermAddFormSubtasks = [];
-  refreshLongTermAddSubtasks();
-  const picker = document.getElementById('longterm-add-tag-picker');
-  if (picker) picker.innerHTML = renderTagPicker('longterm-add');
-  document.getElementById('longterm-text').focus();
+function selectAddPriority(val, section = 'main') {
+  const hidden = document.getElementById(section + '-priority');
+  const form   = document.getElementById(section + '-add-form');
+  if (!hidden || !form) return;
+  hidden.value = val;
+  form.querySelectorAll('.pri-btn').forEach(b => b.classList.toggle('pri-selected', b.classList.contains('pri-' + val)));
 }
+
+// Clear every field of an add form back to its defaults.
+function resetAddForm(section) {
+  const ta = document.getElementById(section + '-text');
+  if (ta) { ta.value = ''; ta.style.height = ''; }
+  ['-due', '-hide', '-new-subtask'].forEach(suffix => {
+    const el = document.getElementById(section + suffix);
+    if (el) el.value = '';
+  });
+  if (section === 'main') {
+    ['main-longterm', 'main-waiting'].forEach(id => {
+      const cb = document.getElementById(id);
+      if (cb) cb.checked = false;
+    });
+  }
+  selectAddPriority('medium', section);
+  formTags(section).clear();
+  const tagCtx = ADD_FORMS[section].tagCtx;
+  const picker = document.getElementById(TAG_PICKER_IDS[tagCtx]);
+  if (picker) picker.innerHTML = renderTagPicker(tagCtx);
+  _formSubtasks[section].length = 0;
+  refreshFormSubtasks(section);
+}
+
+// Create the task from an add form, then clear the form for the next one.
+function submitAddForm(section) {
+  const ta = document.getElementById(section + '-text');
+  const text = (ta && ta.value || '').trim();
+  if (!text) { if (ta) ta.focus(); return; }
+  const now = new Date().toISOString();
+  const val = suffix => (document.getElementById(section + suffix) || {}).value || null;
+  const checked = id => !!(document.getElementById(id) || {}).checked;
+  // All Tasks can send the new task straight to Waiting On or Long Term via its checkboxes.
+  const toWaiting  = section === 'waiting'  || (section === 'main' && checked('main-waiting'));
+  const toLongTerm = !toWaiting && (section === 'longterm' || (section === 'main' && checked('main-longterm')));
+  const task = {
+    id: uid(), text, notes: null,
+    priority: val('-priority') || 'medium',
+    tags: [...formTags(section)],
+    dueDate: val('-due'),
+    hideUntil: val('-hide'),
+    done: false,
+    subtasks: _formSubtasks[section].map(s => ({ id: s.id, text: s.text, done: !!s.done, dueDate: s.dueDate || null, createdAt: s.createdAt || now, ...(s.completedAt ? { completedAt: s.completedAt } : {}) })),
+    longTerm: toLongTerm,
+    createdAt: now,
+  };
+  if (toWaiting) { task.waiting = true; task.waitingSince = now; }
+  S.tasks.push(task);
+  saveState();
+  rerenderMainList(); rerenderWaitingList(); rerenderLongTermList(); updateBadges();
+  resetAddForm(section);
+  if (ta) ta.focus();
+}
+
+function addTask()        { submitAddForm('main'); }
+function addWaitingTask() { submitAddForm('waiting'); }
+function addLongTermTask() { submitAddForm('longterm'); }
 
 function closeForm(section) {
   const el = document.getElementById(section + '-add-form');
   if (el) el.classList.remove('open');
-  if (section === 'main') {
-    selectAddPriority('medium');
-    _addFormTags.clear();
-    _addFormSubtasks = [];
-    refreshAddFormSubtasks();
-    const picker = document.getElementById('add-tag-picker');
-    if (picker) picker.innerHTML = renderTagPicker('add');
-    const ltEl = document.getElementById('main-longterm');
-    if (ltEl) ltEl.checked = false;
-  }
-  if (section === 'waiting') {
-    _waitingAddFormTags.clear();
-    const picker = document.getElementById('waiting-add-tag-picker');
-    if (picker) picker.innerHTML = renderTagPicker('waiting-add');
-    const due = document.getElementById('waiting-due');
-    if (due) due.value = '';
-  }
-  if (section === 'longterm') {
-    _longTermAddFormTags.clear();
-    _longTermAddFormSubtasks = [];
-    refreshLongTermAddSubtasks();
-    const picker = document.getElementById('longterm-add-tag-picker');
-    if (picker) picker.innerHTML = renderTagPicker('longterm-add');
-    const ta = document.getElementById('longterm-text');
-    if (ta) ta.value = '';
-    const due = document.getElementById('longterm-due');
-    if (due) due.value = '';
-  }
+  if (ADD_FORMS[section]) resetAddForm(section);
 }
 
 function attachFormKeys() {
@@ -1793,35 +1818,6 @@ function launchRabbit() {
 // ═══════════════════════════════════════════════════════════════════════════════
 // CRUD — TASKS
 // ═══════════════════════════════════════════════════════════════════════════════
-function addTask() {
-  const text = (document.getElementById('main-text').value||'').trim();
-  if (!text) { document.getElementById('main-text').focus(); return; }
-  const priority  = document.getElementById('main-priority').value;
-  const tags      = [..._addFormTags];
-  const dueDate   = document.getElementById('main-due').value || null;
-  const hideUntil = document.getElementById('main-hide').value || null;
-  const notes     = null;   // notes are added later from the task's edit dialog
-  const longTerm  = !!(document.getElementById('main-longterm') || {}).checked;
-  const subtasks  = _addFormSubtasks.map(s => ({ id: s.id, text: s.text, done: !!s.done, dueDate: s.dueDate || null, createdAt: s.createdAt || new Date().toISOString(), ...(s.completedAt ? { completedAt: s.completedAt } : {}) }));
-  S.tasks.push({ id: uid(), text, notes, priority, tags, dueDate, hideUntil, done: false, subtasks, longTerm, createdAt: new Date().toISOString() });
-  saveState();
-  rerenderMainList();
-  rerenderLongTermList();
-  // Reset form fields
-  document.getElementById('main-text').value = '';
-  document.getElementById('main-due').value = '';
-  document.getElementById('main-hide').value = '';
-  const ltEl = document.getElementById('main-longterm');
-  if (ltEl) ltEl.checked = false;
-  selectAddPriority('medium');
-  _addFormTags.clear();
-  _addFormSubtasks = [];
-  refreshAddFormSubtasks();
-  const picker = document.getElementById('add-tag-picker');
-  if (picker) picker.innerHTML = renderTagPicker('add');
-  document.getElementById('main-text').focus();
-}
-
 function toggleTask(id) {
   const t = S.tasks.find(t => t.id === id);
   if (!t) return;
@@ -1860,24 +1856,6 @@ function deleteTask(id) {
   saveState();
   rerenderForTask(t);
   return true;
-}
-
-function addWaitingTask() {
-  const text = (document.getElementById('waiting-text').value||'').trim();
-  if (!text) { document.getElementById('waiting-text').focus(); return; }
-  const tags = [..._waitingAddFormTags];
-  const dueDate = (document.getElementById('waiting-due') || {}).value || null;
-  const now = new Date().toISOString();
-  S.tasks.push({ id: uid(), text, priority: 'low', tags, dueDate, hideUntil: null, done: false, subtasks: [], waiting: true, createdAt: now, waitingSince: now });
-  saveState();
-  rerenderWaitingList();
-  document.getElementById('waiting-text').value = '';
-  const due = document.getElementById('waiting-due');
-  if (due) due.value = '';
-  _waitingAddFormTags.clear();
-  const picker = document.getElementById('waiting-add-tag-picker');
-  if (picker) picker.innerHTML = renderTagPicker('waiting-add');
-  document.getElementById('waiting-text').focus();
 }
 
 const PRIORITY_CYCLE = ['urgent', 'high', 'medium', 'low'];
@@ -2113,67 +2091,6 @@ function modalToggleSubtask(taskId, subId) {
   rerenderForTask(t);
 }
 
-// ── Add-form subtask editing (pending task — not yet in S.tasks) ──────────
-function renderAddFormSubtasks() {
-  if (!_addFormSubtasks.length) return '<div style="font-size:12px;color:var(--text-muted);padding:4px 2px">No subtasks yet.</div>';
-  return _addFormSubtasks.map((s, i) => {
-    const sds = s.done ? '' : dateStatus(s.dueDate);
-    return `
-      <div class="modal-subtask-row ${s.done?'done':''}" data-sub-id="${s.id}">
-        <input type="checkbox" ${s.done?'checked':''} onchange="addFormToggleSubtask('${s.id}')" title="Mark done">
-        <span class="subtask-letter">${subtaskLabel(i)})</span>
-        <input type="text" class="modal-subtask-text" value="${escHtml(s.text)}"
-               onchange="addFormUpdateSubtaskText('${s.id}',this.value)">
-        <input type="date" class="modal-subtask-date ${sds}" value="${s.dueDate||''}"
-               onchange="addFormUpdateSubtaskDate('${s.id}',this.value)" title="Due date">
-        <button class="btn-icon btn-delete" onclick="addFormRemoveSubtask('${s.id}')" title="Remove">✕</button>
-      </div>`;
-  }).join('');
-}
-
-function refreshAddFormSubtasks() {
-  const el = document.getElementById('add-subtasks-list');
-  if (el) el.innerHTML = renderAddFormSubtasks();
-}
-
-function addFormAddSubtask() {
-  const input = document.getElementById('add-new-subtask');
-  const text = (input.value || '').trim();
-  if (!text) return;
-  _addFormSubtasks.push({ id: uid(), text, done: false, dueDate: null, createdAt: new Date().toISOString() });
-  refreshAddFormSubtasks();
-  input.value = '';
-  input.focus();
-}
-
-function addFormRemoveSubtask(subId) {
-  _addFormSubtasks = _addFormSubtasks.filter(s => s.id !== subId);
-  refreshAddFormSubtasks();
-}
-
-function addFormUpdateSubtaskText(subId, val) {
-  const sub = _addFormSubtasks.find(s => s.id === subId);
-  if (!sub) return;
-  const trimmed = (val || '').trim();
-  if (trimmed) sub.text = trimmed;
-}
-
-function addFormUpdateSubtaskDate(subId, val) {
-  const sub = _addFormSubtasks.find(s => s.id === subId);
-  if (!sub) return;
-  sub.dueDate = val || null;
-  refreshAddFormSubtasks();
-}
-
-function addFormToggleSubtask(subId) {
-  const sub = _addFormSubtasks.find(s => s.id === subId);
-  if (!sub) return;
-  sub.done = !sub.done;
-  if (sub.done) sub.completedAt = new Date().toISOString();
-  else delete sub.completedAt;
-  refreshAddFormSubtasks();
-}
-
 // ═══════════════════════════════════════════════════════════════════════════════
 // CRUD — DAILY
 // ═══════════════════════════════════════════════════════════════════════════════
@@ -2205,7 +2122,7 @@ function toggleDaily(id) {
   S.daily.splice(idx, 1);
   t.done ? S.daily.push(t) : S.daily.unshift(t);
   saveState();
-  if (t.done) {
+  if (t.done && !S.showDailyDone) {
     const el = document.querySelector(`#daily-list .task-item[data-id="${id}"]`);
     if (el) {
       el.classList.add('sliding-out');
@@ -2309,9 +2226,15 @@ function openEditModal(id) {
         <button class="btn-primary btn-sm" onclick="modalAddSubtask('${id}')">Add</button>
       </div>
     </div>
-    <div class="form-group">
+    <div class="form-group" style="flex-direction:row;flex-wrap:wrap;gap:16px">
       <label style="display:flex;align-items:center;gap:8px;font-weight:normal;cursor:pointer;text-transform:none;letter-spacing:0;font-size:13px;color:var(--text)">
-        <input type="checkbox" id="e-longterm" style="width:auto" ${t.longTerm?'checked':''}>
+        <input type="checkbox" id="e-waiting" style="width:auto" ${t.waiting && !t.longTerm ? 'checked' : ''}
+               onchange="if(this.checked)document.getElementById('e-longterm').checked=false">
+        Waiting on
+      </label>
+      <label style="display:flex;align-items:center;gap:8px;font-weight:normal;cursor:pointer;text-transform:none;letter-spacing:0;font-size:13px;color:var(--text)">
+        <input type="checkbox" id="e-longterm" style="width:auto" ${t.longTerm?'checked':''}
+               onchange="if(this.checked)document.getElementById('e-waiting').checked=false">
         Long term task
       </label>
     </div>
@@ -3141,13 +3064,6 @@ function selectPriority(val) {
   modal.querySelector(`.pri-btn.pri-${val}`).classList.add('pri-selected');
 }
 
-function selectAddPriority(val) {
-  document.getElementById('main-priority').value = val;
-  const form = document.getElementById('main-add-form');
-  form.querySelectorAll('.pri-btn').forEach(b => b.classList.remove('pri-selected'));
-  form.querySelector(`.pri-btn.pri-${val}`).classList.add('pri-selected');
-}
-
 // ═══════════════════════════════════════════════════════════════════════════════
 // TAG MANAGEMENT
 // ═══════════════════════════════════════════════════════════════════════════════
@@ -3221,15 +3137,16 @@ function saveEdit(id) {
   t.tags      = [...document.querySelectorAll('#edit-tag-picker .tag-pill.selected')].map(el => el.dataset.tag);
   t.dueDate   = document.getElementById('e-due').value || null;
   t.hideUntil = document.getElementById('e-hide').value || null;
-  const wasLongTerm = !!t.longTerm;
-  t.longTerm  = document.getElementById('e-longterm').checked;
-  if (t.longTerm && !wasLongTerm) {
-    t.waiting = false;
-    delete t.waitingSince;
-  }
+  // Section: Waiting On and Long Term are exclusive; neither ticked means All Tasks.
+  const wasWaiting = !!t.waiting && !t.longTerm;
+  const toWaiting  = document.getElementById('e-waiting').checked;
+  t.longTerm = !toWaiting && document.getElementById('e-longterm').checked;
+  t.waiting  = toWaiting;
+  if (toWaiting && !wasWaiting) t.waitingSince = new Date().toISOString();   // start the wait clock
+  if (!toWaiting) delete t.waitingSince;
   saveState();
   closeModal();
-  rerenderMainList(); rerenderWaitingList(); rerenderLongTermList();
+  rerenderMainList(); rerenderWaitingList(); rerenderLongTermList(); updateBadges();
 }
 
 // ═══════════════════════════════════════════════════════════════════════════════
