@@ -13,6 +13,7 @@ modern browser on Windows, macOS, Linux, and mobile devices.
 | `TaskRabbit.html`   | The application. Open it in a browser to use TaskRabbit.                  |
 | `quickadd.ahk` | Optional global hotkey (`Alt+A`) for adding tasks from anywhere. Windows only. |
 | `LICENSE`      | MIT License.                                                             |
+
 `TaskRabbit.html` contains the entire application: markup, styles, and scripts. It can be
 copied, emailed, or stored in cloud storage and will continue to work unchanged.
 
@@ -26,13 +27,19 @@ Tasks are organized into four sections:
 
 | Section        | Description                                                                  |
 |----------------|------------------------------------------------------------------------------|
-| **Daily**      | Recurring items. Checkboxes reset automatically at the start of each day.     |
+| **Daily**      | Recurring items. Checkboxes reset automatically at the start of each day. Completed items are hidden until you choose **Show completed**. |
 | **All Tasks**  | The primary task list.                                                       |
 | **Long Term**  | Larger efforts kept separate from the primary list.                          |
 | **Waiting On** | Items blocked on someone else. Displays elapsed wait time, highlighted amber at 4 days and red at 8 days. |
 
 ### Features
 
+- **Adding tasks**: All Tasks, Waiting On, and Long Term share one add form, opened with
+  each section's **+ Task** button: description, priority, due date, hide-until date, tags,
+  and subtasks. In All Tasks, the **Waiting on** and **Long term task** checkboxes send the
+  new task straight to that section. Daily tasks are added with the **+** in their header.
+- **Moving tasks between sections**: The edit dialog (pencil icon) has the same **Waiting
+  on** and **Long term task** checkboxes; a task can be in only one of the two.
 - **Priorities**: Critical, High, Medium, and Low, with configurable colors. Click a
   task's priority chip to cycle through levels.
 - **Subtasks**: Each subtask supports its own due date. A parent task reflects the most
@@ -63,7 +70,8 @@ Tasks are organized into four sections:
 - **Responsive layout**: Three columns on large screens, a tighter three-column layout on
   laptop-size screens (1600px and below), and a single column below 900px.
 - **Clear completed**: Records completed tasks for analytics, removes them from the list,
-  and plays a short confetti animation. The animation can also be triggered at any
+  and plays a short confetti animation in the complementary color of the current theme.
+  The animation can also be triggered at any
   time by clicking the `/) /)` icon next to the title. If a `rabbit.png` sprite sheet
   (1600×1600, 3×3 grid of running frames) sits in the same folder as `TaskRabbit.html`,
   rabbits carrying encouraging banners run across the screen as well. The sprite is not
@@ -93,7 +101,8 @@ Clearing browser site data will also remove them.
    backup file.
 
 Backups are lossless. They include tasks, daily items, tags, daily ordering, the
-completion log used by analytics, the selected theme, and custom priority colors.
+completion log used by analytics, the selected theme, custom priority colors, and the
+colorblind mode setting.
 Restoring **replaces** all existing data, so create a backup before restoring into an
 installation that already contains tasks.
 
@@ -148,7 +157,7 @@ data cannot be committed accidentally. It also excludes `rabbit.png`, which stay
 
 The application is written in vanilla JavaScript with no build step, dependencies, or
 framework. Edit `TaskRabbit.html` in any text editor and reload the browser to see changes.
-Committing before making changes is recommended, as the file is large (about 150 KB).
+Committing before making changes is recommended, as the file is large (about 165 KB).
 
 State changes follow a single pattern throughout the code: **update the `S` object, call
 `saveState()`, then call the relevant `rerender*` function.**
@@ -159,28 +168,31 @@ State changes follow a single pattern throughout the code: **update the `S` obje
 |-------------------------------------------|------------------------------------------------------------|
 | Responsive layout breakpoints             | `@media (max-width: 1600px)` ~73, `(max-width: 900px)` ~81 |
 | Data model                                | `let S = {` (~line 438)                                    |
-| Storage key, load/save, schema migrations | `KEY` ~435, `loadState` ~475, `saveState` ~498             |
-| Themes and colors                         | `THEMES` and `THEME_META` ~524                             |
-| Task font size                            | `TASK_FONT_DEFAULT`, `setTaskFontSize` ~545                |
-| Tag filter                                | `renderTagFilter`, `refreshTagFilter` ~696                 |
-| Sort order                                | `sortedTasks` ~729                                         |
-| Snooze / hidden-until logic               | `isHidden` ~684                                            |
-| Daily reset                               | `checkDailyReset` ~910                                     |
-| Page layout and header                    | `render` ~929                                              |
-| Task row rendering                        | `renderTaskItem` ~1216                                     |
-| Add-task form                             | `openAddForm` ~1346, `addTask` ~1538                       |
-| Completing a task                         | `toggleTask` ~1814                                         |
-| Clear completed and celebration           | `clearDone` ~1867                                          |
-| Daily items                               | `addDaily` ~2090, `toggleDaily` ~2110                      |
-| Edit dialog                               | `openEditModal` ~2172                                      |
-| Settings                                  | `openSettingsModal` ~2246                                  |
-| Backup and restore                        | `backupTasks` ~2453, `restoreBackup` ~2482                 |
-| Analytics (hand-drawn SVG charts)         | `openAnalyticsModal` ~2559, `renderAnalyticsContent` ~2567 |
-| Drag and drop                             | `dragstart` / `dragover` / `dragend` listeners ~754–901    |
-| Celebration messages                      | `FLAIR_MESSAGES` ~1601                                     |
-| Confetti animation                        | `launchConfetti` ~1631                                     |
-| Optional rabbit animation                 | `launchRabbit` ~1727                                       |
-| Hotkey quick-add handling                 | `handleSilentAdd` ~3148                                    |
+| Storage key, load/save, schema migrations | `KEY` ~435, `loadState` ~476, `saveState` ~499             |
+| Themes and colors                         | `THEMES` and `THEME_META` ~526                             |
+| Colorblind palette                        | `PRIORITY_COLORBLIND` ~546                                 |
+| Readable text colors (contrast)           | `readableOn`, `applyReadableColors` ~618                   |
+| Task font size                            | `TASK_FONT_DEFAULT`, `setTaskFontSize` ~549                |
+| Snooze / hidden-until logic               | `isHidden` ~769                                            |
+| Tag filter                                | `renderTagFilter`, `refreshTagFilter` ~781                 |
+| Sort order                                | `sortedTasks` ~814                                         |
+| Drag and drop                             | `dragstart` / `dragover` / `dragend` listeners ~839–990    |
+| Daily reset                               | `checkDailyReset` ~995                                     |
+| Page layout and header                    | `render` ~1014                                             |
+| Daily list and Show completed             | `dailyListHtml` ~1262                                      |
+| Task row rendering                        | `renderTaskItem` ~1301                                     |
+| Add-task forms (all three sections)       | `renderAddForm` ~1454, `submitAddForm` ~1594               |
+| Celebration messages                      | `FLAIR_MESSAGES` ~1686                                     |
+| Confetti animation and colors             | `themeConfettiColors` ~1730, `launchConfetti` ~1746        |
+| Optional rabbit animation                 | `launchRabbit` ~1842                                       |
+| Completing a task                         | `toggleTask` ~1929                                         |
+| Clear completed and celebration           | `clearDone` ~1982                                          |
+| Daily items                               | `addDaily` ~2205, `toggleDaily` ~2225                      |
+| Edit dialog                               | `openEditModal` ~2287, `saveEdit` ~3250                    |
+| Settings                                  | `openSettingsModal` ~2361                                  |
+| Backup and restore                        | `backupTasks` ~2577, `restoreBackup` ~2607                 |
+| Analytics (hand-drawn SVG charts)         | `openAnalyticsModal` ~2685, `renderAnalyticsContent` ~2693 |
+| Hotkey quick-add handling                 | `handleSilentAdd` ~3274                                    |
 
 Line numbers are approximate. Searching by function name is more reliable.
 
