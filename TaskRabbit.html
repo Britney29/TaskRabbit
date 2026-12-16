@@ -292,7 +292,6 @@ textarea { resize: vertical; }
 .subrollup-chip.tomorrow  { color: var(--warning); background: rgba(255,214,0,0.18); }
 /* Long Term section */
 .longterm-empty { text-align: center; padding: 14px 12px; color: var(--text-muted); font-size: 12px; border: 2px dashed var(--border); border-radius: var(--radius); background: rgba(0,0,0,0.02); }
-#longterm-list.drag-over { outline: 2px dashed var(--accent); outline-offset: 2px; border-radius: var(--radius); }
 /* Notes */
 .task-notes {
   margin-top: 6px; padding: 6px 10px;
@@ -386,7 +385,29 @@ body.popup-mode {
 .daily-num-input::-webkit-inner-spin-button, .daily-num-input::-webkit-outer-spin-button { -webkit-appearance: none; }
 .daily-num-input:hover, .daily-num-input:focus { border-color: rgba(184,240,204,.4); background: rgba(0,0,0,.1); outline: none; }
 .task-item.dragging { opacity: .35; }
-.task-item.drag-target { border-top: 2px solid var(--accent); }
+/* Drop indicators while dragging.
+   Insertion line: shows exactly where the task will land (above or below a task). */
+.task-item.drop-before::before, .task-item.drop-after::after {
+  content: ''; position: absolute; left: -4px; right: -4px; height: 4px;
+  background: var(--accent); border-radius: 2px; pointer-events: none; z-index: 5;
+  box-shadow: 0 0 0 2px var(--surface), 0 0 8px var(--accent);
+}
+.task-item.drop-before::before { top: -5px; }
+.task-item.drop-after::after   { bottom: -5px; }
+/* Column highlight + label when the task will move to a different section. */
+.task-list { position: relative; }
+.task-list.drag-over {
+  outline: 2px dashed var(--accent); outline-offset: 4px; border-radius: var(--radius);
+  background: color-mix(in srgb, var(--accent) 12%, transparent);
+  min-height: 48px;
+}
+.task-list.drag-over::before {
+  content: attr(data-drop-label);
+  position: absolute; top: -16px; left: 50%; transform: translateX(-50%); z-index: 6;
+  background: var(--accent); color: var(--daily-text); font-size: 11px; font-weight: 700;
+  padding: 3px 10px; border-radius: 10px; white-space: nowrap; pointer-events: none;
+  box-shadow: 0 2px 6px rgba(0,0,0,.2);
+}
 /* Scrollbar */
 ::-webkit-scrollbar { width: 5px; }
 ::-webkit-scrollbar-track { background: transparent; }
@@ -742,124 +763,149 @@ document.addEventListener('dragstart', e => {
   setTimeout(() => item.classList.add('dragging'), 0);
 });
 
+// ── Drop zones & indicators ──
+// Drop zones are whole sections, not just the tasks: anywhere in a column's section
+// (its header, the gaps, the empty space under the last task) counts. Where the task
+// lands is worked out from the cursor's height, and shown with an insertion line.
+// Moving to a different section also outlines it with a "Move to …" label.
+const DROP_LABELS = { 'main-list': 'Move to All Tasks', 'waiting-list': 'Move to Waiting On', 'longterm-list': 'Move to Long Term' };
+let dropHint = null;   // { listId, anchorId, pos: 'before'|'after'|'end' }
+
+function dragSourceListId() {
+  const t = S.tasks.find(t => t.id === dragSrcId);
+  if (t) return t.longTerm ? 'longterm-list' : t.waiting ? 'waiting-list' : 'main-list';
+  return S.daily.some(d => d.id === dragSrcId) ? 'daily-list' : null;
+}
+
+// The list a drag position belongs to: the list itself, or anywhere in its section.
+// The whole All Tasks column (toolbar included) counts as All Tasks.
+function dropListFor(target) {
+  if (!target || !target.closest) return null;
+  const direct = target.closest('.task-list[id]');
+  if (direct) return direct;
+  const section = target.closest('.section');
+  if (section) return section.querySelector('.task-list[id]');
+  if (target.closest('.tasks-col, .filters-col')) return document.getElementById('main-list');
+  return null;
+}
+
+// Where in `list` the task would land for a cursor at clientY: before the first task
+// whose middle is below the cursor, otherwise after the last one. When reordering
+// while sorted by priority, only tasks of the same priority are candidates, so the
+// line snaps to the nearest allowed spot instead of refusing the drop.
+function insertionPoint(list, clientY, sameList) {
+  let items = [...list.querySelectorAll(':scope > .task-item[data-id]')]
+    .filter(el => el.dataset.id !== dragSrcId);
+  if (sameList && S.sortBy === 'priority' && list.id !== 'daily-list') {
+    const src = S.tasks.find(t => t.id === dragSrcId);
+    items = items.filter(el => el.dataset.p === ((src && src.priority) || ''));
+  }
+  if (!items.length) return sameList ? null : { anchorId: null, pos: 'end' };
+  for (const el of items) {
+    const b = el.getBoundingClientRect();
+    if (clientY < b.top + b.height / 2) return { anchorId: el.dataset.id, pos: 'before' };
+  }
+  return { anchorId: items[items.length - 1].dataset.id, pos: 'after' };
+}
+
+function clearDropHints(keepList) {
+  document.querySelectorAll('.task-item.drop-before, .task-item.drop-after')
+    .forEach(el => el.classList.remove('drop-before', 'drop-after'));
+  document.querySelectorAll('.task-list.drag-over').forEach(el => {
+    if (el !== keepList) { el.classList.remove('drag-over'); delete el.dataset.dropLabel; }
+  });
+}
+
+// Move srcId so it sits just before/after anchorId in arr.
+function placeRelative(arr, srcId, anchorId, pos) {
+  const from = arr.findIndex(t => t.id === srcId);
+  if (from === -1) return;
+  const [moved] = arr.splice(from, 1);
+  const at = arr.findIndex(t => t.id === anchorId);
+  if (at === -1) { arr.splice(from, 0, moved); return; }
+  arr.splice(pos === 'after' ? at + 1 : at, 0, moved);
+}
+
 document.addEventListener('dragover', e => {
   e.preventDefault();
-  const list = e.target.closest('#longterm-list');
-  document.querySelectorAll('#longterm-list.drag-over').forEach(el => el.classList.remove('drag-over'));
-  if (list && dragSrcId) {
-    const srcTask = S.tasks.find(t => t.id === dragSrcId);
-    if (srcTask && !srcTask.longTerm) list.classList.add('drag-over');
+  if (!dragSrcId) return;
+  const list   = dropListFor(e.target);
+  const fromId = dragSourceListId();
+  const cross  = !!list && list.id !== fromId;
+  // Daily tasks only reorder within Daily; other tasks can't go into Daily.
+  const allowed = list && fromId && (!cross || (fromId !== 'daily-list' && list.id !== 'daily-list'));
+  clearDropHints(cross && allowed ? list : null);
+  if (!allowed) {
+    dropHint = null;
+    if (e.dataTransfer) e.dataTransfer.dropEffect = 'none';
+    return;
   }
-  const item = e.target.closest('#main-list .task-item, #waiting-list .task-item, #daily-list .task-item, #longterm-list .task-item');
-  document.querySelectorAll('.task-item.drag-target').forEach(el => el.classList.remove('drag-target'));
-  if (!item || item.dataset.id === dragSrcId) return;
-  // When sorting by priority, only allow reordering within the same priority bucket
-  if (S.sortBy === 'priority') {
-    const srcEl = document.querySelector(`.task-item[data-id="${dragSrcId}"]`);
-    if (srcEl && item.dataset.p !== undefined && srcEl.dataset.p !== undefined
-        && srcEl.dataset.p !== item.dataset.p) return;
+  if (e.dataTransfer) e.dataTransfer.dropEffect = 'move';
+
+  if (cross) {
+    list.classList.add('drag-over');
+    list.dataset.dropLabel = DROP_LABELS[list.id] || 'Move here';
   }
-  item.classList.add('drag-target');
+  // Position only matters where the list shows tasks in the order you arrange them.
+  const positionMatters = !cross || list.id === 'waiting-list' || S.sortBy === 'default'
+    || (list.id === 'main-list' && S.sortBy !== 'priority');
+  const pt = positionMatters ? insertionPoint(list, e.clientY, !cross) : { anchorId: null, pos: 'end' };
+  if (!pt) { dropHint = null; return; }          // nothing it could be reordered against
+  dropHint = { listId: list.id, ...pt };
+  if (pt.anchorId) {
+    const el = list.querySelector(`:scope > .task-item[data-id="${pt.anchorId}"]`);
+    if (el) el.classList.add(pt.pos === 'after' ? 'drop-after' : 'drop-before');
+  }
 });
 
 document.addEventListener('drop', e => {
   e.preventDefault();
-  document.querySelectorAll('.task-item.drag-target').forEach(el => el.classList.remove('drag-target'));
-  document.querySelectorAll('#longterm-list.drag-over').forEach(el => el.classList.remove('drag-over'));
-  if (!dragSrcId) return;
+  const hint  = dropHint;
+  const srcId = dragSrcId;
+  const fromId = dragSourceListId();
+  clearDropHints(); dropHint = null;
+  // The dragged element is usually re-rendered away, so dragend may never fire: reset here.
+  document.querySelectorAll('.task-item.dragging').forEach(el => el.classList.remove('dragging'));
+  dragSrcId = null;
+  if (!srcId || !hint) return;
+  const toId = hint.listId;
 
-  const mainList     = e.target.closest('#main-list');
-  const dailyList    = e.target.closest('#daily-list');
-  const waitingList  = e.target.closest('#waiting-list');
-  const longTermList = e.target.closest('#longterm-list');
-  const tgtItem      = e.target.closest('.task-item[data-id]');
-  const tgtId        = tgtItem && tgtItem.dataset.id !== dragSrcId ? tgtItem.dataset.id : null;
-
-  const srcTask  = S.tasks.find(t => t.id === dragSrcId);
-  const srcDaily = !srcTask && S.daily.find(t => t.id === dragSrcId);
-
-  if (dailyList && srcDaily) {
-    if (!tgtId) return;
-    const srcIdx = S.daily.findIndex(t => t.id === dragSrcId);
-    const tgtIdx = S.daily.findIndex(t => t.id === tgtId);
-    if (srcIdx !== -1 && tgtIdx !== -1) {
-      const [moved] = S.daily.splice(srcIdx, 1);
-      S.daily.splice(tgtIdx, 0, moved);
-      saveState(); rerenderDailyList();
-    }
+  if (toId === 'daily-list') {
+    if (fromId !== 'daily-list' || !hint.anchorId) return;
+    placeRelative(S.daily, srcId, hint.anchorId, hint.pos);
+    saveState(); rerenderDailyList();
     return;
   }
 
+  const srcTask = S.tasks.find(t => t.id === srcId);
   if (!srcTask) return;
 
-  const goingToLongTerm = !!longTermList && !srcTask.longTerm;
-  const leavingLongTerm = !!(mainList || waitingList) && srcTask.longTerm;
-
-  if (goingToLongTerm || leavingLongTerm) {
-    srcTask.longTerm = goingToLongTerm;
-    if (goingToLongTerm) {
-      srcTask.waiting = false;
-      delete srcTask.waitingSince;
-    }
-    if (leavingLongTerm && waitingList) {
-      srcTask.waiting = true;
-      srcTask.waitingSince = new Date().toISOString();
-    }
-    if (tgtId) {
-      const srcIdx = S.tasks.findIndex(t => t.id === dragSrcId);
-      const tgtIdx = S.tasks.findIndex(t => t.id === tgtId);
-      if (srcIdx !== -1 && tgtIdx !== -1) {
-        const [moved] = S.tasks.splice(srcIdx, 1);
-        S.tasks.splice(tgtIdx, 0, moved);
-      }
-    }
-    if (leavingLongTerm && mainList && S.sortBy !== 'priority') S.sortBy = 'default';
+  if (toId === fromId) {
+    // Reorder within the same section.
+    if (!hint.anchorId) return;
+    placeRelative(S.tasks, srcId, hint.anchorId, hint.pos);
+    if (S.sortBy !== 'priority') S.sortBy = 'default';
     saveState();
-    rerenderMainList(); rerenderWaitingList(); rerenderLongTermList(); updateBadges();
+    if (toId === 'main-list') rerenderMainList();
+    else if (toId === 'waiting-list') rerenderWaitingList();
+    else rerenderLongTermList();
     return;
   }
 
-  const goingToWaiting = !!waitingList && !srcTask.waiting && !srcTask.longTerm;
-  const goingToMain    = !!mainList    &&  srcTask.waiting;
-
-  if (goingToWaiting || goingToMain) {
-    srcTask.waiting = goingToWaiting;
-    if (goingToWaiting) srcTask.waitingSince = new Date().toISOString();
-    else delete srcTask.waitingSince;
-    if (tgtId) {
-      const srcIdx = S.tasks.findIndex(t => t.id === dragSrcId);
-      const tgtIdx = S.tasks.findIndex(t => t.id === tgtId);
-      if (srcIdx !== -1 && tgtIdx !== -1) {
-        const [moved] = S.tasks.splice(srcIdx, 1);
-        S.tasks.splice(tgtIdx, 0, moved);
-      }
-    }
-    if (goingToMain && S.sortBy !== 'priority') S.sortBy = 'default';
-    saveState(); rerenderMainList(); rerenderWaitingList(); updateBadges();
-    return;
-  }
-
-  // Same-list reorder
-  if (!tgtId) return;
-  const srcIdx = S.tasks.findIndex(t => t.id === dragSrcId);
-  const tgtIdx = S.tasks.findIndex(t => t.id === tgtId);
-  if (srcIdx === -1 || tgtIdx === -1) return;
-  const tgtTask = S.tasks[tgtIdx];
-  // When sorting by priority, only allow reordering within the same priority bucket
-  if (S.sortBy === 'priority' && srcTask.priority !== tgtTask.priority) return;
-  const [moved] = S.tasks.splice(srcIdx, 1);
-  S.tasks.splice(tgtIdx, 0, moved);
-  if ((mainList || waitingList || longTermList) && S.sortBy !== 'priority') S.sortBy = 'default';
+  // Move to a different section.
+  srcTask.longTerm = toId === 'longterm-list';
+  srcTask.waiting  = toId === 'waiting-list';
+  if (srcTask.waiting) srcTask.waitingSince = new Date().toISOString();
+  else delete srcTask.waitingSince;
+  if (hint.anchorId) placeRelative(S.tasks, srcId, hint.anchorId, hint.pos);
+  if (toId === 'main-list' && S.sortBy !== 'priority') S.sortBy = 'default';
   saveState();
-  if (mainList) rerenderMainList();
-  else if (waitingList) rerenderWaitingList();
-  else if (longTermList) rerenderLongTermList();
+  rerenderMainList(); rerenderWaitingList(); rerenderLongTermList(); updateBadges();
 });
 
 document.addEventListener('dragend', () => {
-  document.querySelectorAll('.task-item.dragging, .task-item.drag-target')
-    .forEach(el => el.classList.remove('dragging', 'drag-target'));
-  document.querySelectorAll('#longterm-list.drag-over').forEach(el => el.classList.remove('drag-over'));
+  document.querySelectorAll('.task-item.dragging').forEach(el => el.classList.remove('dragging'));
+  clearDropHints(); dropHint = null;
   dragSrcId = null;
 });
 
@@ -1020,7 +1066,6 @@ function render() {
         <div class="${S.mainOpen ? '' : 'section-collapsed'}">
           <div id="main-add-form" class="add-form">
             <textarea id="main-text" placeholder="Task description — paste URLs and they'll auto-link..." rows="2" style="width:100%"></textarea>
-            <textarea id="main-notes" placeholder="Notes (optional)…" rows="2" style="width:100%;font-size:12px;color:var(--text-muted)"></textarea>
             <div class="form-row" style="align-items:center">
               <input type="hidden" id="main-priority" value="medium">
               <div class="pri-btn-group" style="flex:0 0 auto">
@@ -1461,8 +1506,6 @@ function closeForm(section) {
     refreshAddFormSubtasks();
     const picker = document.getElementById('add-tag-picker');
     if (picker) picker.innerHTML = renderTagPicker('add');
-    const notesEl = document.getElementById('main-notes');
-    if (notesEl) notesEl.value = '';
     const ltEl = document.getElementById('main-longterm');
     if (ltEl) ltEl.checked = false;
   }
@@ -1757,7 +1800,7 @@ function addTask() {
   const tags      = [..._addFormTags];
   const dueDate   = document.getElementById('main-due').value || null;
   const hideUntil = document.getElementById('main-hide').value || null;
-  const notes     = (document.getElementById('main-notes').value||'').trim() || null;
+  const notes     = null;   // notes are added later from the task's edit dialog
   const longTerm  = !!(document.getElementById('main-longterm') || {}).checked;
   const subtasks  = _addFormSubtasks.map(s => ({ id: s.id, text: s.text, done: !!s.done, dueDate: s.dueDate || null, createdAt: s.createdAt || new Date().toISOString(), ...(s.completedAt ? { completedAt: s.completedAt } : {}) }));
   S.tasks.push({ id: uid(), text, notes, priority, tags, dueDate, hideUntil, done: false, subtasks, longTerm, createdAt: new Date().toISOString() });
@@ -1766,7 +1809,6 @@ function addTask() {
   rerenderLongTermList();
   // Reset form fields
   document.getElementById('main-text').value = '';
-  document.getElementById('main-notes').value = '';
   document.getElementById('main-due').value = '';
   document.getElementById('main-hide').value = '';
   const ltEl = document.getElementById('main-longterm');

@@ -45,8 +45,12 @@ Tasks are organized into four sections:
   filter lists every defined tag, including ones not yet assigned to a task, and updates
   as soon as tags are added or removed.
 - **Search**: Live filtering across task text, notes, and tags.
-- **Drag and drop**: Reorder tasks within a section or move them between sections.
-  Dragging switches the sort mode to Default so that manual ordering is preserved.
+- **Drag and drop**: Reorder tasks within a section or move them between sections. A
+  highlighted line shows exactly where the task will land, and a section the task will
+  move into is outlined with a "Move to …" label. Anywhere in a section counts as a drop
+  zone, including its header and the space below the last task. Reordering switches the
+  sort mode to Default so manual ordering is preserved; when sorted by Priority, the task
+  stays within its priority group.
 - **Notes and links**: URLs in task text are converted to clickable links automatically.
 - **Analytics**: Charts for completion trends, priority distribution, and the age of open
   tasks.
@@ -167,7 +171,7 @@ State changes follow a single pattern throughout the code: **update the `S` obje
 | Settings                                  | `openSettingsModal` ~2288                                  |
 | Backup and restore                        | `backupTasks` ~2495, `restoreBackup` ~2524                 |
 | Analytics (hand-drawn SVG charts)         | `openAnalyticsModal` ~2601, `renderAnalyticsContent` ~2609 |
-| Drag and drop                             | `dragstart` / `dragover` / `dragend` listeners ~738–859    |
+| Drag and drop                             | `dragstart` / `dragover` / `dragend` listeners ~759–910    |
 | Celebration messages                      | `FLAIR_MESSAGES` ~1542                                     |
 | Rabbit animation                          | `launchRabbit` ~1665                                       |
 | Hotkey quick-add handling                 | `handleSilentAdd` ~3196                                    |
