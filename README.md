@@ -218,3 +218,10 @@ The following features were considered and intentionally left out:
 - **Sync between devices.** Backup and restore serve as the sync mechanism by design.
   Without a server, there is nothing to host, maintain, or pay for, and no risk of losing
   access.
+
+
+---
+
+## License
+
+Released under the [MIT License](LICENSE).
