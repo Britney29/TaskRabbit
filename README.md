@@ -260,4 +260,6 @@ The following features were considered and intentionally left out:
 
 ## License
 
-Released under the [MIT License](LICENSE).
+Released under the [MIT License](LICENSE). The embedded OpenDyslexic font is not covered
+by the MIT License; it remains under the SIL Open Font License 1.1, whose text is included
+with the font in `TaskRabbit.html`.
