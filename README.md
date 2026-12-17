@@ -67,11 +67,12 @@ Tasks are organized into four sections:
   the theme swatches), **Font**, and **Colors**. The Show completed and Show upcoming hidden
   tasks checkboxes are under Settings → General → Display.
 - **Fonts and text size**: Settings → Display → Font picks the font (System default, Arial,
-  Verdana, Tahoma, Trebuchet MS, Calibri, Georgia, Times New Roman, Consolas, Comic Neue,
+  Verdana, Tahoma, Trebuchet MS, Calibri, Georgia, Times New Roman, Garamond, Consolas, Comic Neue,
   or OpenDyslexic; the list shows each font in its own style) and sets two sizes in 1px
   steps, with a live preview: task text (10–28px, default 15px; subtasks are 2px smaller)
   and the section headers such as All Tasks (9–20px, default 12px). Comic Neue and
-  OpenDyslexic are built in; the rest come with the computer.
+  OpenDyslexic are built in; the rest come with the computer (Garamond comes with
+  Microsoft Office; without it, Garamond falls back to a similar serif such as Georgia).
 - **Comic Neue**: A casual, handwriting-style font, a cleaner take on Comic Sans. Its
   Regular and Bold weights are built into `TaskRabbit.html` (about 58 KB) so it works
   offline on any device. Comic Neue is by The Comic Neue Project Authors, from
