@@ -83,8 +83,11 @@ Tasks are organized into four sections:
 - **Daily reset time**: Settings → Daily Tasks → Reset Time picks when daily tasks reset,
   in 15-minute steps (default 12:00 AM). Changing it never clears checkmarks right away;
   the next reset happens at the new time.
-- **Clock**: Settings → General → Clock switches times between a 12-hour (4:00 PM) and a
-  24-hour (16:00) clock.
+- **Date and time format**: Settings → General → Date & Time has two dropdowns. **Date
+  format** picks the order (month day year, day month year, or year month day), written
+  (Dec 16, 2026) or in numbers (12/16/2026; year-first uses 2026-12-16). It applies to due
+  dates, hide-until dates, the date in the top bar, and analytics. Dates in the current
+  year leave the year off. **Clock** picks a 12-hour (4:00 PM) or 24-hour (16:00) clock.
 - **Age chip colors**: Each task shows how old it is (Waiting On: how long it has been
   waiting). Settings → Display → Colors → Age chips sets, in days, when that chip turns amber
   and then red, separately for All Tasks, Long Term, and Waiting On (default 3 and
@@ -204,6 +207,7 @@ State changes follow a single pattern throughout the code: **update the `S` obje
 | Drag and drop                             | `dragstart` / `dragover` / `dragend` listeners ~839–990    |
 | Daily reset and reset time                | `dailyDay`, `checkDailyReset` ~1161                      |
 | Due-date chip colors                      | `dueThresholds`, `dueColorForDays` ~830                  |
+| Date formats                              | `DATE_FORMATS`, `fmtDateObj` ~804                       |
 | Page layout and header                    | `render` ~1014                                             |
 | Daily list and Show completed             | `dailyListHtml` ~1262                                      |
 | Task row rendering                        | `renderTaskItem` ~1301                                     |

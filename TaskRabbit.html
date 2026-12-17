@@ -444,6 +444,7 @@ let S = {
   dailyLastReset: null,
   dailyResetMinutes: 0,   // daily tasks reset at this time of day (minutes after midnight, 15-min steps)
   clock24: false,         // show times on a 24-hour clock
+  dateFormat: 'mdy-written',   // key in DATE_FORMATS
   showDone: true,
   colorblind: false,      // colorblind-friendly priority and date colors
   filterPriority: '',
@@ -491,7 +492,7 @@ function loadState() {
     if (!raw) raw = localStorage.getItem('taskmanager_v2');
     if (raw) {
       const saved = JSON.parse(raw);
-      ['tasks','daily','tagList','dailyLastReset','dailyOpen','showDailyDone','mainOpen','longTermOpen','waitingOpen','filterSearch','filterPriority','filterTag','analyticsSnapshots','sortBy','dailyOrder','completedTaskLog','theme','colorMode','showDone','colorblind','showHidden','priorityColors','taskFontSize','headerFontSize','fontFamily','ageColors','ageThresholds','dailyResetMinutes','clock24','dueColors','dueThresholds'].forEach(k => {
+      ['tasks','daily','tagList','dailyLastReset','dailyOpen','showDailyDone','mainOpen','longTermOpen','waitingOpen','filterSearch','filterPriority','filterTag','analyticsSnapshots','sortBy','dailyOrder','completedTaskLog','theme','colorMode','showDone','colorblind','showHidden','priorityColors','taskFontSize','headerFontSize','fontFamily','ageColors','ageThresholds','dailyResetMinutes','clock24','dateFormat','dueColors','dueThresholds'].forEach(k => {
         if (saved[k] !== undefined) S[k] = saved[k];
       });
       // Migrate: tasks with no priority become 'low'
@@ -526,6 +527,7 @@ function saveState() {
     dailyLastReset: S.dailyLastReset,
     dailyResetMinutes: S.dailyResetMinutes,
     clock24: S.clock24,
+    dateFormat: S.dateFormat,
     dailyOpen: S.dailyOpen, showDailyDone: S.showDailyDone, mainOpen: S.mainOpen, longTermOpen: S.longTermOpen, waitingOpen: S.waitingOpen,
     filterSearch: S.filterSearch,
     filterPriority: S.filterPriority,
@@ -797,10 +799,42 @@ function linkify(text) {
     url => `<a href="${url}" target="_blank" rel="noopener noreferrer">${url}</a>`);
 }
 
+// Date formats for Settings → General → Date & Time. The year is left out for dates in
+// the current year (as before), unless `year` says otherwise.
+const DATE_FORMATS = {
+  'mdy-written': 'Month Day Year (written)',
+  'dmy-written': 'Day Month Year (written)',
+  'ymd-written': 'Year Month Day (written)',
+  'mdy-numeric': 'Month Day Year (numbers)',
+  'dmy-numeric': 'Day Month Year (numbers)',
+  'ymd-numeric': 'Year Month Day (numbers)',
+};
+const MONTHS_SHORT = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+
+function dateFormatId() { return DATE_FORMATS[S.dateFormat] ? S.dateFormat : 'mdy-written'; }
+
+// year: 'auto' (only when not this year), 'always' or 'never'
+function fmtDateObj(dt, { year = 'auto', format = dateFormatId() } = {}) {
+  const [order, style] = format.split('-');
+  const y = dt.getFullYear(), m = dt.getMonth(), d = dt.getDate();
+  const showYear = year === 'always' || (year === 'auto' && y !== new Date().getFullYear());
+  if (style === 'written') {
+    const mon = MONTHS_SHORT[m];
+    if (order === 'dmy') return showYear ? `${d} ${mon} ${y}` : `${d} ${mon}`;
+    if (order === 'ymd') return showYear ? `${y} ${mon} ${d}` : `${mon} ${d}`;
+    return showYear ? `${mon} ${d}, ${y}` : `${mon} ${d}`;
+  }
+  if (order === 'ymd') {   // ISO style, zero-padded
+    const mm = String(m + 1).padStart(2, '0'), dd = String(d).padStart(2, '0');
+    return showYear ? `${y}-${mm}-${dd}` : `${mm}-${dd}`;
+  }
+  if (order === 'dmy') return showYear ? `${d}/${m + 1}/${y}` : `${d}/${m + 1}`;
+  return showYear ? `${m + 1}/${d}/${y}` : `${m + 1}/${d}`;
+}
+
 function fmtDate(d) {
   if (!d) return '';
-  const dt = new Date(d + 'T00:00:00');
-  return dt.toLocaleDateString('en-US', { month:'short', day:'numeric' });
+  return fmtDateObj(new Date(d + 'T00:00:00'));
 }
 
 function dateStatus(d) {
@@ -1242,7 +1276,7 @@ function render() {
               style="cursor:pointer;font-family:Consolas,'Courier New',monospace;font-size:13px;font-weight:700;line-height:1.05;color:var(--header-fg);white-space:pre;user-select:none;display:inline-block"
         > /) /)
 ( &bull; ༝&bull;)</span>
-        <span class="header-date" style="font-size:16px;font-weight:700;color:var(--header-fg);margin-left:12px;white-space:nowrap">${new Date().toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric'})}</span>
+        <span class="header-date" style="font-size:16px;font-weight:700;color:var(--header-fg);margin-left:12px;white-space:nowrap">${new Date().toLocaleDateString('en-US',{weekday:'short'})}, ${fmtDateObj(new Date())}</span>
       </span>
       ${hiddenCount ? `<span class="badge badge-medium" style="font-weight:400">⏰ ${hiddenCount} upcoming</span>` : ''}
       <div class="header-right">
@@ -2627,17 +2661,26 @@ function renderSettingsContent() {
         </div>
       </div>
       <div class="form-group" style="margin-top:16px">
-        <label>Clock</label>
-        <div style="display:flex;align-items:center;gap:6px;margin-top:8px">
-          ${[[false, '12-hour (4:00 PM)'], [true, '24-hour (16:00)']].map(([is24, label]) => {
-            const on = !!S.clock24 === is24;
-            return `<button onclick="S.clock24=${is24};saveState();switchSettingsTab('general')" style="
-              padding:6px 14px;font-size:12px;font-weight:600;border-radius:8px;cursor:pointer;
-              background:${on ? 'var(--accent)' : 'var(--surface2)'};
-              color:${on ? 'var(--on-accent)' : 'var(--text-muted)'};
-              border:2px solid ${on ? 'var(--accent)' : 'var(--border)'};">${label}</button>`;
-          }).join('')}
+        <label>Date &amp; Time</label>
+        <div style="display:flex;flex-direction:column;gap:8px;margin-top:8px">
+          <div style="display:flex;align-items:center;gap:6px">
+            <span style="width:90px;font-size:12px;font-weight:600;color:var(--text)">Date format</span>
+            <select id="date-format-select" class="select-sm" style="width:auto"
+                    onchange="S.dateFormat=this.value;saveState();render()">
+              ${Object.entries(DATE_FORMATS).map(([id, label]) =>
+                `<option value="${id}" ${dateFormatId() === id ? 'selected' : ''}>${label}: ${fmtDateObj(new Date(), { year: 'always', format: id })}</option>`).join('')}
+            </select>
+          </div>
+          <div style="display:flex;align-items:center;gap:6px">
+            <span style="width:90px;font-size:12px;font-weight:600;color:var(--text)">Clock</span>
+            <select id="clock-select" class="select-sm" style="width:auto"
+                    onchange="S.clock24=this.value==='24';saveState()">
+              <option value="12" ${!S.clock24 ? 'selected' : ''}>12-hour: 4:00 PM</option>
+              <option value="24" ${S.clock24 ? 'selected' : ''}>24-hour: 16:00</option>
+            </select>
+          </div>
         </div>
+        <small style="margin-top:6px;display:block">Dates in this year leave the year off.</small>
       </div>`;
   }
 
@@ -2839,6 +2882,7 @@ function backupTasks() {
     dailyLastReset: S.dailyLastReset,
     dailyResetMinutes: S.dailyResetMinutes,
     clock24: S.clock24,
+    dateFormat: S.dateFormat,
     analyticsSnapshots: S.analyticsSnapshots,
     completedTaskLog: S.completedTaskLog,
     dailyOrder: S.dailyOrder,
@@ -2894,6 +2938,7 @@ function restoreBackup(input) {
       if (data.dueThresholds)  S.dueThresholds  = data.dueThresholds;
       if (data.dailyResetMinutes !== undefined) S.dailyResetMinutes = data.dailyResetMinutes;
       if (data.clock24 !== undefined) S.clock24 = !!data.clock24;
+      if (data.dateFormat)     S.dateFormat     = data.dateFormat;
       if (data.ageThresholds)  S.ageThresholds  = data.ageThresholds;
       // Reconcile order with the restored daily list (self-heals older backups
       // that predate dailyOrder, and drops ids for daily items that are gone).
@@ -3035,7 +3080,7 @@ function renderAnalyticsContent() {
     periodMs = isWeekly ? 7 * msPerDay : 30.44 * msPerDay;
   }
 
-  const fmtShort = d => d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+  const fmtShort = d => fmtDateObj(d, { year: 'never' });
 
   const completionTrend = [];
   const ageTrend        = [];
