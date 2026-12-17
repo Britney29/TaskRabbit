@@ -67,11 +67,17 @@ Tasks are organized into four sections:
   the theme swatches), **Font**, and **Colors**. The Show completed and Show upcoming hidden
   tasks checkboxes are under Settings → General → Display.
 - **Fonts and text size**: Settings → Display → Font picks the font (System default, Arial,
-  Verdana, Tahoma, Trebuchet MS, Calibri, Georgia, Times New Roman, Consolas, or the
-  handwritten Ink Free; all installed fonts, so nothing is downloaded; the list shows each
-  font in its own style) and sets two sizes in 1px steps, with
-  a live preview: task text (10–28px, default 15px; subtasks are 2px smaller) and the
-  section headers such as All Tasks (9–20px, default 12px).
+  Verdana, Tahoma, Trebuchet MS, Calibri, Georgia, Times New Roman, Consolas, the
+  handwritten Ink Free, or OpenDyslexic; the list shows each font in its own style) and
+  sets two sizes in 1px steps, with a live preview: task text (10–28px, default 15px;
+  subtasks are 2px smaller) and the section headers such as All Tasks (9–20px, default
+  12px). All fonts except OpenDyslexic come with the computer.
+- **OpenDyslexic**: A font designed for readers with dyslexia, with weighted letter
+  bottoms that help keep letters from flipping or swimming. It is built into
+  `TaskRabbit.html` (about 140 KB) so it works offline on any device. OpenDyslexic is by
+  Abbie Gonzalez, from https://github.com/antijingoist/opendyslexic, and is used under the
+  SIL Open Font License 1.1; the copyright notice and license text are included at the top
+  of the stylesheet in `TaskRabbit.html`.
 - **Colorblind mode**: The first checkbox in Settings → Display → Colors switches priority
   and due-date colors to the Okabe-Ito palette, which stays distinct for red-green and
   blue-yellow colorblindness.
