@@ -67,11 +67,17 @@ Tasks are organized into four sections:
   the theme swatches), **Font**, and **Colors**. The Show completed and Show upcoming hidden
   tasks checkboxes are under Settings → General → Display.
 - **Fonts and text size**: Settings → Display → Font picks the font (System default, Arial,
-  Verdana, Tahoma, Trebuchet MS, Calibri, Georgia, Times New Roman, Consolas, the
-  handwritten Ink Free, or OpenDyslexic; the list shows each font in its own style) and
-  sets two sizes in 1px steps, with a live preview: task text (10–28px, default 15px;
-  subtasks are 2px smaller) and the section headers such as All Tasks (9–20px, default
-  12px). All fonts except OpenDyslexic come with the computer.
+  Verdana, Tahoma, Trebuchet MS, Calibri, Georgia, Times New Roman, Consolas, Comic Neue,
+  or OpenDyslexic; the list shows each font in its own style) and sets two sizes in 1px
+  steps, with a live preview: task text (10–28px, default 15px; subtasks are 2px smaller)
+  and the section headers such as All Tasks (9–20px, default 12px). Comic Neue and
+  OpenDyslexic are built in; the rest come with the computer.
+- **Comic Neue**: A casual, handwriting-style font, a cleaner take on Comic Sans. Its
+  Regular and Bold weights are built into `TaskRabbit.html` (about 58 KB) so it works
+  offline on any device. Comic Neue is by The Comic Neue Project Authors, from
+  https://github.com/crozynski/comicneue, and is used under the SIL Open Font License 1.1;
+  the copyright notice and license text are included at the top of the stylesheet in
+  `TaskRabbit.html`.
 - **OpenDyslexic**: A font designed for readers with dyslexia, with weighted letter
   bottoms that help keep letters from flipping or swimming. It is built into
   `TaskRabbit.html` (about 140 KB) so it works offline on any device. OpenDyslexic is by
@@ -260,6 +266,6 @@ The following features were considered and intentionally left out:
 
 ## License
 
-Released under the [MIT License](LICENSE). The embedded OpenDyslexic font is not covered
-by the MIT License; it remains under the SIL Open Font License 1.1, whose text is included
-with the font in `TaskRabbit.html`.
+Released under the [MIT License](LICENSE). The embedded Comic Neue and OpenDyslexic fonts
+are not covered by the MIT License; they remain under the SIL Open Font License 1.1, whose
+text is included with each font in `TaskRabbit.html`.
