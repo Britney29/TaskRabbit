@@ -2696,8 +2696,8 @@ function renderSettingsContent() {
             <span style="width:90px;font-size:12px;font-weight:600;color:var(--text)">Clock</span>
             <select id="clock-select" class="select-sm" style="width:auto"
                     onchange="S.clock24=this.value==='24';saveState()">
-              <option value="12" ${!S.clock24 ? 'selected' : ''}>12-hour: 4:00 PM</option>
-              <option value="24" ${S.clock24 ? 'selected' : ''}>24-hour: 16:00</option>
+              <option value="12" ${!S.clock24 ? 'selected' : ''}>12-hour</option>
+              <option value="24" ${S.clock24 ? 'selected' : ''}>24-hour</option>
             </select>
           </div>
         </div>
