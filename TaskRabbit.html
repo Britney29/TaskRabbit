@@ -25,7 +25,7 @@
   --waiting-header: #b07d2a;
 }
 body {
-  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  font-family: var(--app-font, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif);
   background: var(--bg);
   color: var(--text);
   font-size: 14px;
@@ -90,7 +90,7 @@ button:hover { opacity: .88; }
   background: var(--section-bg, var(--border)); border-radius: var(--radius);
   cursor: pointer; user-select: none;
 }
-.section-header h2 { font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: .08em; color: var(--on-border); }
+.section-header h2 { font-size: var(--header-font-size, 12px); font-weight: 700; text-transform: uppercase; letter-spacing: .08em; color: var(--on-border); }
 .section-toggle { font-size: 9px; color: var(--on-border); width: 12px; }
 .section-badge {
   font-size: 12px; color: var(--on-accent); font-weight: 600;
@@ -459,6 +459,8 @@ let S = {
   colorMode: 'light',
   priorityColors: { urgent:'#fa5252', high:'#fd7e14', medium:'#40c057', low:'#9b7bc4' },
   taskFontSize: 15,
+  headerFontSize: 12,     // section header bars
+  fontFamily: 'system',   // key in FONT_FAMILIES
   // Days before a task's age chip turns amber (warn) and red (alert).
   ageColors: true,        // age chips turn amber/red as tasks get older
   ageThresholds: { main: { warn: 3, alert: 7 }, longterm: { warn: 3, alert: 7 }, waiting: { warn: 3, alert: 7 } },
@@ -483,7 +485,7 @@ function loadState() {
     if (!raw) raw = localStorage.getItem('taskmanager_v2');
     if (raw) {
       const saved = JSON.parse(raw);
-      ['tasks','daily','tagList','dailyLastReset','dailyOpen','showDailyDone','mainOpen','longTermOpen','waitingOpen','filterSearch','filterPriority','filterTag','analyticsSnapshots','sortBy','dailyOrder','completedTaskLog','theme','colorMode','showDone','colorblind','showHidden','priorityColors','taskFontSize','ageColors','ageThresholds'].forEach(k => {
+      ['tasks','daily','tagList','dailyLastReset','dailyOpen','showDailyDone','mainOpen','longTermOpen','waitingOpen','filterSearch','filterPriority','filterTag','analyticsSnapshots','sortBy','dailyOrder','completedTaskLog','theme','colorMode','showDone','colorblind','showHidden','priorityColors','taskFontSize','headerFontSize','fontFamily','ageColors','ageThresholds'].forEach(k => {
         if (saved[k] !== undefined) S[k] = saved[k];
       });
       // Migrate: tasks with no priority become 'low'
@@ -531,6 +533,8 @@ function saveState() {
     showHidden: S.showHidden,
     priorityColors: S.priorityColors,
     taskFontSize: S.taskFontSize,
+    headerFontSize: S.headerFontSize,
+    fontFamily: S.fontFamily,
     ageColors: S.ageColors,
     ageThresholds: S.ageThresholds,
     ageDefaultsV2: true,
@@ -570,29 +574,69 @@ const PRIORITY_DEFAULTS = { urgent:'#fa5252', high:'#fd7e14', medium:'#40c057', 
 // Colorblind mode: Okabe-Ito colors, which stay distinct with red-green and blue-yellow colorblindness.
 const PRIORITY_COLORBLIND = { urgent:'#d55e00', high:'#e69f00', medium:'#0072b2', low:'#cc79a7' };
 
-// Task text size in px, set with − / + in Settings → Display. Subtasks are 2px smaller.
-const TASK_FONT_DEFAULT = 15, TASK_FONT_MIN = 10, TASK_FONT_MAX = 28;
+// Text sizes in px, set with − / + in Settings → Display → Font. Subtasks are 2px
+// smaller than tasks; "header" is the section header bars (All Tasks, Waiting On, …).
+const FONT_SIZES = {
+  task:   { key: 'taskFontSize',   def: 15, min: 10, max: 28 },
+  header: { key: 'headerFontSize', def: 12, min: 9,  max: 20 },
+};
+const TASK_FONT_DEFAULT = FONT_SIZES.task.def, TASK_FONT_MIN = FONT_SIZES.task.min, TASK_FONT_MAX = FONT_SIZES.task.max;
 
-function taskFontPx() {
-  const n = Math.round(Number(S.taskFontSize));
-  return Number.isFinite(n) ? Math.min(TASK_FONT_MAX, Math.max(TASK_FONT_MIN, n)) : TASK_FONT_DEFAULT;
+function fontPx(kind) {
+  const f = FONT_SIZES[kind];
+  const n = Math.round(Number(S[f.key]));
+  return Number.isFinite(n) ? Math.min(f.max, Math.max(f.min, n)) : f.def;
 }
+function taskFontPx() { return fontPx('task'); }
 
-function setTaskFontSize(px) {
-  S.taskFontSize = px;
-  S.taskFontSize = taskFontPx();   // clamp to the allowed range
+function setFontSize(kind, px) {
+  const f = FONT_SIZES[kind];
+  S[f.key] = px;
+  S[f.key] = fontPx(kind);         // clamp to the allowed range
   saveState();
-  applyTheme();                    // updates the tasks and the preview live
-  const val = document.getElementById('tfs-value');
-  const minus = document.getElementById('tfs-minus');
-  const plus  = document.getElementById('tfs-plus');
-  if (val)   val.textContent = S.taskFontSize + 'px';
-  if (minus) minus.disabled = S.taskFontSize <= TASK_FONT_MIN;
-  if (plus)  plus.disabled  = S.taskFontSize >= TASK_FONT_MAX;
+  applyTheme();                    // updates the page and the preview live
+  const val = document.getElementById(`fs-${kind}-value`);
+  const minus = document.getElementById(`fs-${kind}-minus`);
+  const plus  = document.getElementById(`fs-${kind}-plus`);
+  if (val)   val.textContent = S[f.key] + 'px';
+  if (minus) minus.disabled = S[f.key] <= f.min;
+  if (plus)  plus.disabled  = S[f.key] >= f.max;
+}
+function changeFontSize(kind, delta) { setFontSize(kind, fontPx(kind) + delta); }
+
+function fontSizeRow(kind, label) {
+  const f = FONT_SIZES[kind], px = fontPx(kind);
+  const stepBtn = (dir, sign, title, off) => `<button class="btn-primary btn-sm" id="fs-${kind}-${dir}" onclick="changeFontSize('${kind}',${sign}1)" title="${title}"
+            style="width:30px;font-size:16px;font-weight:800;padding:2px 0" ${off ? 'disabled' : ''}>${sign === '-' ? '−' : '+'}</button>`;
+  return `<div style="display:flex;align-items:center;gap:6px">
+    <span style="width:80px;font-size:12px;font-weight:600;color:var(--text)">${label}</span>
+    ${stepBtn('minus', '-', 'Smaller', px <= f.min)}
+    <span id="fs-${kind}-value" style="min-width:48px;text-align:center;font-size:14px;font-weight:700;color:var(--text)">${px}px</span>
+    ${stepBtn('plus', '+', 'Larger', px >= f.max)}
+    <button class="btn-ghost btn-sm" onclick="setFontSize('${kind}',${f.def})" style="margin-left:6px">Reset (${f.def}px)</button>
+  </div>`;
 }
 
-function changeTaskFontSize(delta) { setTaskFontSize(taskFontPx() + delta); }
-function resetTaskFontSize()       { setTaskFontSize(TASK_FONT_DEFAULT); }
+// Fonts already installed on most computers, so TaskRabbit stays offline. Each falls
+// back to a similar font where the first choice is missing.
+const FONT_FAMILIES = {
+  system:    { label: 'System default',  css: "-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif" },
+  arial:     { label: 'Arial',           css: "Arial, Helvetica, sans-serif" },
+  verdana:   { label: 'Verdana',         css: "Verdana, Geneva, sans-serif" },
+  tahoma:    { label: 'Tahoma',          css: "Tahoma, Verdana, sans-serif" },
+  trebuchet: { label: 'Trebuchet MS',    css: "'Trebuchet MS', 'Lucida Grande', sans-serif" },
+  calibri:   { label: 'Calibri',         css: "Calibri, Carlito, sans-serif" },
+  georgia:   { label: 'Georgia',         css: "Georgia, 'Times New Roman', serif" },
+  times:     { label: 'Times New Roman', css: "'Times New Roman', Times, serif" },
+  mono:      { label: 'Consolas (monospace)', css: "Consolas, 'Courier New', monospace" },
+  comic:     { label: 'Comic Sans MS',   css: "'Comic Sans MS', 'Comic Sans', cursive" },
+};
+function fontFamilyId() { return FONT_FAMILIES[S.fontFamily] ? S.fontFamily : 'system'; }
+function setFontFamily(id) {
+  S.fontFamily = id;
+  saveState();
+  applyTheme();
+}
 
 // ── Readable colors ─────────────────────────────────────────────────────────
 // Every theme keeps its palette, but text colors are nudged lighter or darker
@@ -686,6 +730,8 @@ function applyTheme() {
   const px = taskFontPx();
   document.documentElement.style.setProperty('--task-font-size', px + 'px');
   document.documentElement.style.setProperty('--subtask-font-size', Math.max(TASK_FONT_MIN - 1, px - 2) + 'px');
+  document.documentElement.style.setProperty('--header-font-size', fontPx('header') + 'px');
+  document.documentElement.style.setProperty('--app-font', FONT_FAMILIES[fontFamilyId()].css);
 }
 
 function setPriorityColor(priority, color) {
@@ -2484,6 +2530,19 @@ function renderSettingsContent() {
             ${S.tagList.map(t => `<option value="${t}" ${S.filterTag===t?'selected':''}>${escHtml(t)}</option>`).join('')}
           </select>` : ''}
         </div>
+      </div>
+      <div class="form-group" style="margin-top:16px">
+        <label>Display</label>
+        <div style="display:flex;flex-direction:column;gap:10px;margin-top:8px">
+          <label style="display:flex;align-items:center;gap:8px;font-weight:normal;cursor:pointer;font-size:13px">
+            <input type="checkbox" style="width:auto" ${S.showDone ? 'checked' : ''} onchange="S.showDone=this.checked;saveState();render()">
+            Show completed tasks
+          </label>
+          <label style="display:flex;align-items:center;gap:8px;font-weight:normal;cursor:pointer;font-size:13px">
+            <input type="checkbox" style="width:auto" ${S.showHidden ? 'checked' : ''} onchange="S.showHidden=this.checked;saveState();render()">
+            Show upcoming hidden tasks
+          </label>
+        </div>
       </div>`;
   }
 
@@ -2533,7 +2592,7 @@ function renderSettingsContent() {
     const modeThemes = Object.entries(THEME_META).filter(([,m]) => m.mode === mode).map(([id]) => id);
     content = `
       <div class="form-group">
-        <label>Mode</label>
+        <label>Theme</label>
         <div style="display:flex;align-items:center;gap:6px;margin-top:8px">
           ${['light','dark'].map(m => `
             <button onclick="switchColorMode('${m}')" style="
@@ -2542,17 +2601,8 @@ function renderSettingsContent() {
               color:${mode===m ? 'white' : 'var(--text-muted)'};
               border:2px solid ${mode===m ? 'var(--accent)' : 'var(--border)'};
             ">${m === 'light' ? '☀ Light' : '🌙 Dark'}</button>`).join('')}
-          <label title="Uses the Okabe-Ito palette (orange-red, orange, blue, pink), which stays distinct for red-green and blue-yellow colorblindness."
-                 style="display:flex;align-items:flex-start;gap:6px;margin-left:12px;max-width:200px;font-weight:normal;cursor:pointer;text-transform:none;letter-spacing:0;font-size:11px;line-height:1.35;color:var(--text-muted)">
-            <input type="checkbox" id="colorblind-toggle" style="width:auto;margin:1px 0 0" ${S.colorblind ? 'checked' : ''}
-                   onchange="setColorblind(this.checked)">
-            <span>Colorblind-friendly colors for priorities and due dates</span>
-          </label>
         </div>
-      </div>
-      <div class="form-group" style="margin-top:16px">
-        <label>Theme</label>
-        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px">
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">
           ${modeThemes.map(id => {
             const m = THEME_META[id];
             const active = (S.theme || 'forest') === id;
@@ -2570,17 +2620,21 @@ function renderSettingsContent() {
         </div>
       </div>
       <div class="form-group" style="margin-top:16px">
-        <label>Task Font Size</label>
-        <div style="display:flex;align-items:center;gap:6px;margin-top:8px">
-          <button class="btn-primary btn-sm" id="tfs-minus" onclick="changeTaskFontSize(-1)" title="Smaller"
-                  style="width:30px;font-size:16px;font-weight:800;padding:2px 0" ${taskFontPx() <= TASK_FONT_MIN ? 'disabled' : ''}>−</button>
-          <span id="tfs-value" style="min-width:48px;text-align:center;font-size:14px;font-weight:700;color:var(--text)">${taskFontPx()}px</span>
-          <button class="btn-primary btn-sm" id="tfs-plus" onclick="changeTaskFontSize(1)" title="Larger"
-                  style="width:30px;font-size:16px;font-weight:800;padding:2px 0" ${taskFontPx() >= TASK_FONT_MAX ? 'disabled' : ''}>+</button>
-          <button class="btn-ghost btn-sm" onclick="resetTaskFontSize()" style="margin-left:6px">Reset (${TASK_FONT_DEFAULT}px)</button>
+        <label>Font</label>
+        <div style="display:flex;flex-direction:column;gap:8px;margin-top:8px">
+          <div style="display:flex;align-items:center;gap:6px">
+            <span style="width:80px;font-size:12px;font-weight:600;color:var(--text)">Font</span>
+            <select id="font-family-select" class="select-sm" onchange="setFontFamily(this.value)" style="width:auto;min-width:180px">
+              ${Object.entries(FONT_FAMILIES).map(([id, f]) =>
+                `<option value="${id}" style="font-family:${f.css.replace(/"/g, "'")}" ${fontFamilyId() === id ? 'selected' : ''}>${f.label}</option>`).join('')}
+            </select>
+          </div>
+          ${fontSizeRow('task', 'Task text')}
+          ${fontSizeRow('header', 'Headers')}
         </div>
         <div style="margin-top:10px;font-size:11px;font-weight:600;color:var(--text-muted);text-transform:uppercase;letter-spacing:.04em">Preview</div>
-        <div style="margin-top:4px;background:var(--surface);border:1px solid var(--border);border-left:4px solid var(--high);border-radius:var(--radius);padding:9px 12px">
+        <div class="section-header" style="margin-top:4px;margin-bottom:6px;cursor:default"><h2>All Tasks</h2></div>
+        <div style="background:var(--surface);border:1px solid var(--border);border-left:4px solid var(--high);border-radius:var(--radius);padding:9px 12px">
           <div class="task-text" style="color:var(--text)">Book dentist appointment</div>
           <div style="display:flex;align-items:center;gap:8px;padding:4px 6px 0">
             <span class="subtask-letter">a)</span>
@@ -2589,7 +2643,31 @@ function renderSettingsContent() {
         </div>
       </div>
       <div class="form-group" style="margin-top:16px">
-        <label>Age Chip Colors</label>
+        <label>Colors</label>
+        <label title="Uses the Okabe-Ito palette (orange-red, orange, blue, pink), which stays distinct for red-green and blue-yellow colorblindness."
+               style="display:flex;align-items:flex-start;gap:6px;margin-top:8px;font-weight:normal;cursor:pointer;text-transform:none;letter-spacing:0;font-size:11px;line-height:1.35;color:var(--text-muted)">
+          <input type="checkbox" id="colorblind-toggle" style="width:auto;margin:1px 0 0" ${S.colorblind ? 'checked' : ''}
+                 onchange="setColorblind(this.checked)">
+          <span>Colorblind-friendly colors for priorities and due dates</span>
+        </label>
+        <div style="margin-top:14px;font-size:12px;font-weight:700;color:var(--text)">Priority${S.colorblind ? ' <span style="font-weight:normal;color:var(--text-muted)">(set by colorblind mode)</span>' : ''}</div>
+        <div style="display:flex;flex-direction:column;gap:8px;margin-top:8px;${S.colorblind ? 'opacity:.6;pointer-events:none' : ''}">
+          ${['urgent','high','medium','low'].map(p => {
+            const color = S.colorblind ? PRIORITY_COLORBLIND[p] : ((S.priorityColors || PRIORITY_DEFAULTS)[p] || PRIORITY_DEFAULTS[p]);
+            return `<div style="display:flex;align-items:center;gap:8px">
+              <div id="pc-swatch-${p}" style="width:10px;height:10px;border-radius:50%;background:${color};flex-shrink:0"></div>
+              <span style="width:54px;font-size:12px;text-transform:capitalize;color:var(--text);font-weight:600">${p}</span>
+              <input type="color" id="pc-picker-${p}" value="${color}"
+                     oninput="setPriorityColor('${p}',this.value)"
+                     style="width:32px;height:28px;padding:2px;border:1px solid var(--border);border-radius:4px;cursor:pointer;flex-shrink:0">
+              <input type="text" id="pc-text-${p}" value="${color}" maxlength="7"
+                     oninput="if(/^#[0-9a-fA-F]{6}$/.test(this.value))setPriorityColor('${p}',this.value)"
+                     style="width:76px;font-size:12px;font-family:monospace;flex-shrink:0">
+            </div>`;
+          }).join('')}
+          <button class="btn-ghost btn-sm" onclick="resetPriorityColors()" style="align-self:flex-start;margin-top:2px">Reset to defaults</button>
+        </div>
+        <div style="margin-top:16px;font-size:12px;font-weight:700;color:var(--text)">Age chips</div>
         <label style="display:flex;align-items:center;gap:8px;margin-top:8px;font-weight:normal;cursor:pointer;text-transform:none;letter-spacing:0;font-size:13px;color:var(--text)">
           <input type="checkbox" id="age-colors-toggle" style="width:auto" ${S.ageColors !== false ? 'checked' : ''}
                  onchange="S.ageColors=this.checked;saveState();render();switchSettingsTab('visual')">
@@ -2609,38 +2687,6 @@ function renderSettingsContent() {
             </div>`;
           }).join('')}
           <button class="btn-ghost btn-sm" onclick="resetAgeThresholds()" style="align-self:flex-start;margin-top:2px">Reset to defaults (3 / 7 days)</button>
-        </div>
-      </div>
-      <div class="form-group" style="margin-top:16px">
-        <label>Priority Colors${S.colorblind ? ' <span style="font-weight:normal;text-transform:none;letter-spacing:0">(set by colorblind mode)</span>' : ''}</label>
-        <div style="display:flex;flex-direction:column;gap:8px;margin-top:8px;${S.colorblind ? 'opacity:.6;pointer-events:none' : ''}">
-          ${['urgent','high','medium','low'].map(p => {
-            const color = S.colorblind ? PRIORITY_COLORBLIND[p] : ((S.priorityColors || PRIORITY_DEFAULTS)[p] || PRIORITY_DEFAULTS[p]);
-            return `<div style="display:flex;align-items:center;gap:8px">
-              <div id="pc-swatch-${p}" style="width:10px;height:10px;border-radius:50%;background:${color};flex-shrink:0"></div>
-              <span style="width:54px;font-size:12px;text-transform:capitalize;color:var(--text);font-weight:600">${p}</span>
-              <input type="color" id="pc-picker-${p}" value="${color}"
-                     oninput="setPriorityColor('${p}',this.value)"
-                     style="width:32px;height:28px;padding:2px;border:1px solid var(--border);border-radius:4px;cursor:pointer;flex-shrink:0">
-              <input type="text" id="pc-text-${p}" value="${color}" maxlength="7"
-                     oninput="if(/^#[0-9a-fA-F]{6}$/.test(this.value))setPriorityColor('${p}',this.value)"
-                     style="width:76px;font-size:12px;font-family:monospace;flex-shrink:0">
-            </div>`;
-          }).join('')}
-          <button class="btn-ghost btn-sm" onclick="resetPriorityColors()" style="align-self:flex-start;margin-top:2px">Reset to defaults</button>
-        </div>
-      </div>
-      <div class="form-group" style="margin-top:16px">
-        <label>Display</label>
-        <div style="display:flex;flex-direction:column;gap:10px;margin-top:8px">
-          <label style="display:flex;align-items:center;gap:8px;font-weight:normal;cursor:pointer;font-size:13px">
-            <input type="checkbox" style="width:auto" ${S.showDone ? 'checked' : ''} onchange="S.showDone=this.checked;saveState();render()">
-            Show completed tasks
-          </label>
-          <label style="display:flex;align-items:center;gap:8px;font-weight:normal;cursor:pointer;font-size:13px">
-            <input type="checkbox" style="width:auto" ${S.showHidden ? 'checked' : ''} onchange="S.showHidden=this.checked;saveState();render()">
-            Show upcoming hidden tasks
-          </label>
         </div>
       </div>`;
   }
@@ -2673,6 +2719,8 @@ function backupTasks() {
     colorblind: S.colorblind,
     priorityColors: S.priorityColors,
     taskFontSize: S.taskFontSize,
+    headerFontSize: S.headerFontSize,
+    fontFamily: S.fontFamily,
     ageColors: S.ageColors,
     ageThresholds: S.ageThresholds,
   };
@@ -2709,6 +2757,8 @@ function restoreBackup(input) {
       if (data.colorblind !== undefined) S.colorblind = !!data.colorblind;
       if (data.priorityColors) S.priorityColors = data.priorityColors;
       if (data.taskFontSize)   S.taskFontSize   = data.taskFontSize;
+      if (data.headerFontSize) S.headerFontSize = data.headerFontSize;
+      if (data.fontFamily)     S.fontFamily     = data.fontFamily;
       if (data.ageColors !== undefined) S.ageColors = !!data.ageColors;
       if (data.ageThresholds)  S.ageThresholds  = data.ageThresholds;
       // Reconcile order with the restored daily list (self-heals older backups

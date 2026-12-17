@@ -63,13 +63,20 @@ Tasks are organized into four sections:
   (blue), Fire / Ember (orange), Lavender / Grape (purple), and Rose / Ruby (pink-red).
   Text colors are adjusted automatically so every theme meets a 4.5:1 contrast ratio.
   Meadow uses dark green header text on a slightly lighter header bar.
-- **Colorblind mode**: The checkbox next to the Light / Dark buttons in Settings → Display
-  switches priority and due-date colors to the Okabe-Ito palette, which stays distinct for red-green and blue-yellow
-  colorblindness.
-- **Adjustable text size**: Settings → Display → Task Font Size sets the size of task text
-  in 1px steps (10–28px, default 15px) with a live preview. Subtasks are 2px smaller.
+- **Display settings**: Settings → Display has three sections: **Theme** (Light / Dark and
+  the theme swatches), **Font**, and **Colors**. The Show completed and Show upcoming hidden
+  tasks checkboxes are under Settings → General → Display.
+- **Fonts and text size**: Settings → Display → Font picks the font (System default, Arial,
+  Verdana, Tahoma, Trebuchet MS, Calibri, Georgia, Times New Roman, Consolas, or Comic Sans
+  MS; all installed fonts, so nothing is downloaded) and sets two sizes in 1px steps, with
+  a live preview: task text (10–28px, default 15px; subtasks are 2px smaller) and the
+  section headers such as All Tasks (9–20px, default 12px).
+- **Colorblind mode**: The first checkbox in Settings → Display → Colors switches priority
+  and due-date colors to the Okabe-Ito palette, which stays distinct for red-green and
+  blue-yellow colorblindness.
+- **Priority colors**: Settings → Display → Colors → Priority sets each priority's color.
 - **Age chip colors**: Each task shows how old it is (Waiting On: how long it has been
-  waiting). Settings → Display → Age Chip Colors sets, in days, when that chip turns amber
+  waiting). Settings → Display → Colors → Age chips sets, in days, when that chip turns amber
   and then red, separately for All Tasks, Long Term, and Waiting On (default 3 and
   7 days). Red can never come before amber. Unchecking **Color age chips** turns the
   amber and red off everywhere; the chips then show each task's age in the theme's
@@ -179,7 +186,7 @@ State changes follow a single pattern throughout the code: **update the `S` obje
 | Themes and colors                         | `THEMES` and `THEME_META` ~526                             |
 | Colorblind palette                        | `PRIORITY_COLORBLIND` ~546                                 |
 | Readable text colors (contrast)           | `readableOn`, `applyReadableColors` ~618                   |
-| Task font size                            | `TASK_FONT_DEFAULT`, `setTaskFontSize` ~549                |
+| Fonts and text sizes                      | `FONT_SIZES`, `setFontSize`, `FONT_FAMILIES` ~579          |
 | Age chip color thresholds                 | `ageThresholds`, `waitingAgeStyle` ~779                    |
 | Snooze / hidden-until logic               | `isHidden` ~769                                            |
 | Tag filter                                | `renderTagFilter`, `refreshTagFilter` ~781                 |
