@@ -83,11 +83,13 @@ Tasks are organized into four sections:
 - **Daily reset time**: Settings → Daily Tasks → Reset Time picks when daily tasks reset,
   in 15-minute steps (default 12:00 AM). Changing it never clears checkmarks right away;
   the next reset happens at the new time.
-- **Date and time format**: Settings → General → Date & Time has two dropdowns. **Date
-  format** picks the order (month day year, day month year, or year month day), written
-  (Dec 16, 2026) or in numbers (12/16/2026; year-first uses 2026-12-16). It applies to due
-  dates, hide-until dates, the date in the top bar, and analytics. Dates in the current
-  year leave the year off. **Clock** picks a 12-hour (4:00 PM) or 24-hour (16:00) clock.
+- **Date and time format**: Settings → General → Date & Time. **Date format** picks the
+  order (month day year, day month year, or year month day), written (Dec 16, 2026) or in
+  numbers (12/16/2026). **Separator** applies to the number formats: Standard (slashes,
+  but dashes for year-first: 2026-12-16), Slashes, Dashes, or Dots (16.12.2026). The
+  format applies to due dates, hide-until dates, the date in the top bar, and analytics.
+  Dates in the current year leave the year off. **Clock** picks a 12-hour (4:00 PM) or
+  24-hour (16:00) clock.
 - **Age chip colors**: Each task shows how old it is (Waiting On: how long it has been
   waiting). Settings → Display → Colors → Age chips sets, in days, when that chip turns amber
   and then red, separately for All Tasks, Long Term, and Waiting On (default 3 and
