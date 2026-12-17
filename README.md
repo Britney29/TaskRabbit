@@ -67,8 +67,9 @@ Tasks are organized into four sections:
   the theme swatches), **Font**, and **Colors**. The Show completed and Show upcoming hidden
   tasks checkboxes are under Settings → General → Display.
 - **Fonts and text size**: Settings → Display → Font picks the font (System default, Arial,
-  Verdana, Tahoma, Trebuchet MS, Calibri, Georgia, Times New Roman, Consolas, or Comic Sans
-  MS; all installed fonts, so nothing is downloaded) and sets two sizes in 1px steps, with
+  Verdana, Tahoma, Trebuchet MS, Calibri, Georgia, Times New Roman, Consolas, or the
+  handwritten Ink Free; all installed fonts, so nothing is downloaded; the list shows each
+  font in its own style) and sets two sizes in 1px steps, with
   a live preview: task text (10–28px, default 15px; subtasks are 2px smaller) and the
   section headers such as All Tasks (9–20px, default 12px).
 - **Colorblind mode**: The first checkbox in Settings → Display → Colors switches priority

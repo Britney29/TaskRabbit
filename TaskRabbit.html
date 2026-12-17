@@ -343,6 +343,23 @@ textarea { resize: vertical; }
 .form-group input, .form-group select, .form-group textarea { width: 100%; }
 /* Small dropdowns in Settings size to their text; the right padding keeps it clear of the arrow. */
 .form-group select.select-sm { width: auto; padding-right: 22px; }
+/* Font dropdown: each font's name is shown in that font. */
+.font-picker { position: relative; display: inline-block; }
+.font-picker-btn {
+  min-width: 190px; text-align: left; padding-right: 24px; font-size: 13px;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M0 0l5 6 5-6z' fill='%23868e96'/%3E%3C/svg%3E");
+  background-repeat: no-repeat; background-position: right 8px center;
+}
+.font-picker-list {
+  position: absolute; top: 100%; left: 0; z-index: 50; margin-top: 4px; min-width: 230px;
+  display: flex; flex-direction: column; gap: 1px; padding: 4px;
+  background: var(--surface); border: 1px solid var(--border); border-radius: 8px;
+  box-shadow: 0 6px 20px rgba(0,0,0,.18);
+}
+.font-picker-list[hidden] { display: none; }
+.font-picker-opt { text-align: left; background: none; color: var(--text); font-size: 15px; padding: 6px 10px; border-radius: 6px; }
+.font-picker-opt:hover { background: var(--surface2); }
+.font-picker-opt.active { background: var(--accent); color: var(--on-accent); }
 .form-group small { font-size: 11px; color: var(--text-muted); }
 /* Settings */
 /* Priority button group */
@@ -645,14 +662,48 @@ const FONT_FAMILIES = {
   georgia:   { label: 'Georgia',         css: "Georgia, 'Times New Roman', serif" },
   times:     { label: 'Times New Roman', css: "'Times New Roman', Times, serif" },
   mono:      { label: 'Consolas (monospace)', css: "Consolas, 'Courier New', monospace" },
-  comic:     { label: 'Comic Sans MS',   css: "'Comic Sans MS', 'Comic Sans', cursive" },
+  // Ink Free ships with Windows 10 and 11, Bradley Hand with macOS.
+  handwritten: { label: 'Ink Free (handwritten)', css: "'Ink Free', 'Bradley Hand', 'Segoe Print', cursive" },
 };
-function fontFamilyId() { return FONT_FAMILIES[S.fontFamily] ? S.fontFamily : 'system'; }
+function fontFamilyId() {
+  if (S.fontFamily === 'comic') return 'handwritten';   // Comic Sans was replaced by Ink Free
+  return FONT_FAMILIES[S.fontFamily] ? S.fontFamily : 'system';
+}
 function setFontFamily(id) {
   S.fontFamily = id;
   saveState();
   applyTheme();
 }
+
+// Font dropdown in Settings → Display → Font. A built-in <select> can't reliably show
+// each option in its own font, so this is a button with a list of font buttons.
+function fontPickerHtml() {
+  const cur = fontFamilyId();
+  const q = css => css.replace(/"/g, "'");
+  return `<div class="font-picker">
+    <button type="button" id="font-picker-btn" class="select-sm font-picker-btn" aria-haspopup="listbox"
+            onclick="toggleFontPicker(event)" style="font-family:${q(FONT_FAMILIES[cur].css)}">${FONT_FAMILIES[cur].label}</button>
+    <div id="font-picker-list" class="font-picker-list" role="listbox" hidden>
+      ${Object.entries(FONT_FAMILIES).map(([id, f]) => `
+        <button type="button" role="option" aria-selected="${id === cur}" class="font-picker-opt${id === cur ? ' active' : ''}"
+                style="font-family:${q(f.css)}" onclick="pickFont('${id}')">${f.label}</button>`).join('')}
+    </div>
+  </div>`;
+}
+function toggleFontPicker(e) {
+  e.stopPropagation();
+  const list = document.getElementById('font-picker-list');
+  if (list) list.hidden = !list.hidden;
+}
+function pickFont(id) {
+  setFontFamily(id);
+  switchSettingsTab('visual');
+}
+// Clicking anywhere else closes the font list.
+document.addEventListener('click', e => {
+  const list = document.getElementById('font-picker-list');
+  if (list && !list.hidden && !e.target.closest('.font-picker')) list.hidden = true;
+});
 
 // ── Readable colors ─────────────────────────────────────────────────────────
 // Every theme keeps its palette, but text colors are nudged lighter or darker
@@ -2796,10 +2847,7 @@ function renderSettingsContent() {
         <div style="display:flex;flex-direction:column;gap:8px;margin-top:8px">
           <div style="display:flex;align-items:center;gap:6px">
             <span style="width:80px;font-size:12px;font-weight:600;color:var(--text)">Font</span>
-            <select id="font-family-select" class="select-sm" onchange="setFontFamily(this.value)" style="width:auto;min-width:180px">
-              ${Object.entries(FONT_FAMILIES).map(([id, f]) =>
-                `<option value="${id}" style="font-family:${f.css.replace(/"/g, "'")}" ${fontFamilyId() === id ? 'selected' : ''}>${f.label}</option>`).join('')}
-            </select>
+            ${fontPickerHtml()}
           </div>
           ${fontSizeRow('task', 'Task text')}
           ${fontSizeRow('header', 'Headers')}
