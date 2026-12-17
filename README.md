@@ -27,7 +27,7 @@ Tasks are organized into four sections:
 
 | Section        | Description                                                                  |
 |----------------|------------------------------------------------------------------------------|
-| **Daily**      | Recurring items. Checkboxes reset automatically at the start of each day. Completed items are hidden until you choose **Show completed**. |
+| **Daily**      | Recurring items. Checkboxes reset automatically each day at a time you choose (midnight by default). Completed items are hidden until you choose **Show completed**. |
 | **All Tasks**  | The primary task list.                                                       |
 | **Long Term**  | Larger efforts kept separate from the primary list.                          |
 | **Waiting On** | Items blocked on someone else. Displays elapsed wait time, highlighted amber at 3 days and red at 7 days by default (adjustable). |
@@ -75,6 +75,16 @@ Tasks are organized into four sections:
   and due-date colors to the Okabe-Ito palette, which stays distinct for red-green and
   blue-yellow colorblindness.
 - **Priority colors**: Settings → Display → Colors → Priority sets each priority's color.
+- **Due date colors**: Overdue due dates are red. Settings → Display → Colors → Due dates
+  sets how many days ahead a due date turns orange and gold (default: orange when due
+  today, gold when due tomorrow). This applies to task and subtask due dates and the
+  subtask summary chip. Unchecking **Color due dates** shows all due dates in the theme's
+  accent color instead.
+- **Daily reset time**: Settings → Daily Tasks → Reset Time picks when daily tasks reset,
+  in 15-minute steps (default 12:00 AM). Changing it never clears checkmarks right away;
+  the next reset happens at the new time.
+- **Clock**: Settings → General → Clock switches times between a 12-hour (4:00 PM) and a
+  24-hour (16:00) clock.
 - **Age chip colors**: Each task shows how old it is (Waiting On: how long it has been
   waiting). Settings → Display → Colors → Age chips sets, in days, when that chip turns amber
   and then red, separately for All Tasks, Long Term, and Waiting On (default 3 and
@@ -192,7 +202,8 @@ State changes follow a single pattern throughout the code: **update the `S` obje
 | Tag filter                                | `renderTagFilter`, `refreshTagFilter` ~781                 |
 | Sort order                                | `sortedTasks` ~814                                         |
 | Drag and drop                             | `dragstart` / `dragover` / `dragend` listeners ~839–990    |
-| Daily reset                               | `checkDailyReset` ~995                                     |
+| Daily reset and reset time                | `dailyDay`, `checkDailyReset` ~1161                      |
+| Due-date chip colors                      | `dueThresholds`, `dueColorForDays` ~830                  |
 | Page layout and header                    | `render` ~1014                                             |
 | Daily list and Show completed             | `dailyListHtml` ~1262                                      |
 | Task row rendering                        | `renderTaskItem` ~1301                                     |

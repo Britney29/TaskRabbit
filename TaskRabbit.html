@@ -239,6 +239,8 @@ textarea { resize: vertical; }
 .due-chip.overdue   { color: var(--chip-overdue); background: rgba(201,42,42,0.11); }
 .due-chip.today     { color: var(--chip-today); background: rgba(217,106,31,0.11); }
 .due-chip.tomorrow  { color: var(--chip-tomorrow); background: rgba(138,109,0,0.12); }
+/* Due-date colors turned off: the theme's accent color, like the age chips. */
+.due-chip.plain, .subtask-due-chip.plain, .subrollup-chip.plain { color: var(--chip-accent); background: color-mix(in srgb, var(--accent) 14%, transparent); }
 /* Task actions */
 .task-actions { display: flex; flex-direction: column; gap: 3px; opacity: 1; flex-shrink: 0; align-self: flex-start; }
 .btn-delete-corner { padding: 2px 5px; font-size: 11px; opacity: 0; transition: opacity .12s; }
@@ -287,7 +289,7 @@ textarea { resize: vertical; }
 .modal-subtask-row .modal-subtask-date.overdue  { color: var(--urgent); border-color: var(--urgent); }
 .modal-subtask-row .modal-subtask-date.today    { color: var(--high);   border-color: var(--high); }
 .modal-subtask-row .modal-subtask-date.tomorrow { color: var(--warning); border-color: var(--warning); }
-.subrollup-chip { font-size: 11px; padding: 1px 7px; border-radius: 12px; font-weight: 600; white-space: nowrap; }
+.subrollup-chip { font-size: 11px; padding: 1px 7px; border-radius: 12px; font-weight: 600; white-space: nowrap; color: var(--text-muted); background: var(--surface2); }
 .subrollup-chip.overdue   { color: var(--urgent); background: rgba(220,53,69,0.12); }
 .subrollup-chip.today     { color: var(--high);   background: rgba(253,126,20,0.12); }
 .subrollup-chip.tomorrow  { color: var(--warning); background: rgba(255,214,0,0.18); }
@@ -440,6 +442,8 @@ let S = {
   daily: [],
   tagList: [],
   dailyLastReset: null,
+  dailyResetMinutes: 0,   // daily tasks reset at this time of day (minutes after midnight, 15-min steps)
+  clock24: false,         // show times on a 24-hour clock
   showDone: true,
   colorblind: false,      // colorblind-friendly priority and date colors
   filterPriority: '',
@@ -463,6 +467,8 @@ let S = {
   fontFamily: 'system',   // key in FONT_FAMILIES
   // Days before a task's age chip turns amber (warn) and red (alert).
   ageColors: true,        // age chips turn amber/red as tasks get older
+  dueColors: true,        // due-date chips turn red / orange / gold as the date nears
+  dueThresholds: { soon: 0, upcoming: 1 },   // orange within `soon` days, gold within `upcoming` days
   ageThresholds: { main: { warn: 3, alert: 7 }, longterm: { warn: 3, alert: 7 }, waiting: { warn: 3, alert: 7 } },
 };
 
@@ -485,7 +491,7 @@ function loadState() {
     if (!raw) raw = localStorage.getItem('taskmanager_v2');
     if (raw) {
       const saved = JSON.parse(raw);
-      ['tasks','daily','tagList','dailyLastReset','dailyOpen','showDailyDone','mainOpen','longTermOpen','waitingOpen','filterSearch','filterPriority','filterTag','analyticsSnapshots','sortBy','dailyOrder','completedTaskLog','theme','colorMode','showDone','colorblind','showHidden','priorityColors','taskFontSize','headerFontSize','fontFamily','ageColors','ageThresholds'].forEach(k => {
+      ['tasks','daily','tagList','dailyLastReset','dailyOpen','showDailyDone','mainOpen','longTermOpen','waitingOpen','filterSearch','filterPriority','filterTag','analyticsSnapshots','sortBy','dailyOrder','completedTaskLog','theme','colorMode','showDone','colorblind','showHidden','priorityColors','taskFontSize','headerFontSize','fontFamily','ageColors','ageThresholds','dailyResetMinutes','clock24','dueColors','dueThresholds'].forEach(k => {
         if (saved[k] !== undefined) S[k] = saved[k];
       });
       // Migrate: tasks with no priority become 'low'
@@ -518,6 +524,8 @@ function saveState() {
   const toSave = {
     tasks: S.tasks, daily: S.daily, tagList: S.tagList,
     dailyLastReset: S.dailyLastReset,
+    dailyResetMinutes: S.dailyResetMinutes,
+    clock24: S.clock24,
     dailyOpen: S.dailyOpen, showDailyDone: S.showDailyDone, mainOpen: S.mainOpen, longTermOpen: S.longTermOpen, waitingOpen: S.waitingOpen,
     filterSearch: S.filterSearch,
     filterPriority: S.filterPriority,
@@ -536,6 +544,8 @@ function saveState() {
     headerFontSize: S.headerFontSize,
     fontFamily: S.fontFamily,
     ageColors: S.ageColors,
+    dueColors: S.dueColors,
+    dueThresholds: S.dueThresholds,
     ageThresholds: S.ageThresholds,
     ageDefaultsV2: true,
   };
@@ -800,6 +810,50 @@ function dateStatus(d) {
   const tom = new Date(); tom.setDate(tom.getDate() + 1);
   if (d === localDateStr(tom)) return 'tomorrow';
   return '';
+}
+
+// ── Due-date chip colors ────────────────────────────────────────────────────
+// dateStatus() above says what a date *is* (overdue, today, tomorrow) and drives the
+// labels; these decide the chip's *color*, from Settings → Display → Colors → Due dates.
+// With colors on, overdue is always red; 'today' = orange, 'tomorrow' = gold. 'plain' = colors off.
+const DUE_THRESHOLD_DEFAULTS = { soon: 0, upcoming: 1 };
+
+function dueThresholds() {
+  const t = S.dueThresholds || {};
+  return { soon: t.soon ?? DUE_THRESHOLD_DEFAULTS.soon, upcoming: t.upcoming ?? DUE_THRESHOLD_DEFAULTS.upcoming };
+}
+
+function daysUntil(d) {
+  return Math.round((new Date(d + 'T00:00:00') - new Date(today() + 'T00:00:00')) / 86400000);
+}
+
+function dueColorForDays(days) {
+  if (S.dueColors === false) return 'plain';
+  if (days < 0) return 'overdue';
+  const th = dueThresholds();
+  if (days <= th.soon) return 'today';
+  if (days <= th.upcoming) return 'tomorrow';
+  return '';
+}
+function dueColor(d) { return d ? dueColorForDays(daysUntil(d)) : ''; }
+
+function setDueThreshold(level, value) {
+  const n = Math.max(0, Math.min(365, parseInt(value, 10) || 0));
+  const th = dueThresholds();
+  th[level] = n;
+  // Orange is the nearer color, so gold always reaches at least as far out.
+  if (th.upcoming < th.soon) { if (level === 'soon') th.upcoming = th.soon; else th.soon = th.upcoming; }
+  S.dueThresholds = th;
+  saveState();
+  render();
+  switchSettingsTab('visual');
+}
+
+function resetDueThresholds() {
+  S.dueThresholds = { ...DUE_THRESHOLD_DEFAULTS };
+  saveState();
+  render();
+  switchSettingsTab('visual');
 }
 
 function subtaskLabel(i) {
@@ -1101,11 +1155,39 @@ document.addEventListener('dragend', () => {
 // ═══════════════════════════════════════════════════════════════════════════════
 // DAILY RESET
 // ═══════════════════════════════════════════════════════════════════════════════
+// Daily tasks reset at S.dailyResetMinutes past midnight. A "daily day" runs from one
+// reset to the next and is named by the date it started on: with a 4:00 AM reset,
+// 2:00 AM on the 10th still belongs to the 9th.
+function dailyResetMinutes() {
+  const m = Math.round(Number(S.dailyResetMinutes) / 15) * 15;
+  return Number.isFinite(m) && m >= 0 && m < 1440 ? m : 0;
+}
+function dailyDay() {
+  return localDateStr(new Date(Date.now() - dailyResetMinutes() * 60000));
+}
+
+// minutes after midnight → "4:15 AM" or "04:15", following the clock setting
+function fmtClockTime(minutes) {
+  const h = Math.floor(minutes / 60), m = String(minutes % 60).padStart(2, '0');
+  if (S.clock24) return `${String(h).padStart(2, '0')}:${m}`;
+  return `${h % 12 || 12}:${m} ${h < 12 ? 'AM' : 'PM'}`;
+}
+
+function setDailyResetTime(minutes) {
+  S.dailyResetMinutes = Number(minutes);
+  // Count the current daily day as already reset, so changing the time never
+  // clears checkmarks on the spot; the next reset happens at the new time.
+  S.dailyLastReset = dailyDay();
+  saveState();
+  render();
+  switchSettingsTab('daily');
+}
+
 function checkDailyReset() {
-  if (S.dailyLastReset !== today()) {
+  if (S.dailyLastReset !== dailyDay()) {
     S.daily.forEach(t => t.done = false);
     applyDailyOrder();
-    S.dailyLastReset = today();
+    S.dailyLastReset = dailyDay();
     saveState();
   }
 }
@@ -1434,8 +1516,8 @@ function renderTaskItem(t, num, isWaiting = false) {
           <button class="btn-icon btn-add-step" title="Add step" onclick="openAddStep('${t.id}')">+</button>
           <button class="btn-icon btn-edit" title="Edit task" onclick="openEditModal('${t.id}')">✎</button>
           ${ageSince ? `<span class="due-chip" style="${waitingAgeStyle(ageSince, isWaiting ? 'waiting' : t.longTerm ? 'longterm' : 'main')}">${fmtWaitingAge(ageSince)} old</span>` : ''}
-          ${t.dueDate ? `<span class="due-chip ${ds}">Due ${fmtDate(t.dueDate)}${dueSuffix}</span>` : ''}
-          ${rollup.status ? `<span class="subrollup-chip ${rollup.status}" title="${rollupLabel}">↘ ${rollupLabel}</span>` : ''}
+          ${t.dueDate ? `<span class="due-chip ${dueColor(t.dueDate)}">Due ${fmtDate(t.dueDate)}${dueSuffix}</span>` : ''}
+          ${rollup.status ? `<span class="subrollup-chip ${dueColorForDays({ overdue: -1, today: 0, tomorrow: 1 }[rollup.status])}" title="${rollupLabel}">↘ ${rollupLabel}</span>` : ''}
           ${isHidden(t) ? `<span class="tag">⏰ shows ${fmtDate(t.hideUntil)}</span>` : ''}
         </div>
         ${t.notes ? `
@@ -1452,7 +1534,7 @@ function renderTaskItem(t, num, isWaiting = false) {
               <div class="subtask-row" data-sub-id="${s.id}">
                 <span class="subtask-label ${s.done?'done':''}"><span class="subtask-letter">${subtaskLabel(sIdx)})</span> ${linkify(s.text)}</span>
                 ${s.dueDate
-                  ? `<span class="subtask-due-chip ${sds}" title="Click to change due date${sDueSuffix}" onclick="editSubtaskDate('${t.id}','${s.id}',this)">Due ${fmtDate(s.dueDate)}</span>`
+                  ? `<span class="subtask-due-chip ${s.done ? 'done' : dueColor(s.dueDate)}" title="Click to change due date${sDueSuffix}" onclick="editSubtaskDate('${t.id}','${s.id}',this)">Due ${fmtDate(s.dueDate)}</span>`
                   : ''}
                 <div class="subtask-actions">
                   <button class="subtask-btn subtask-btn-edit subtask-btn-icon" onclick="editSubtaskDate('${t.id}','${s.id}',this)" title="${s.dueDate ? 'Change due date' : 'Add due date'}"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg></button>
@@ -1610,7 +1692,7 @@ function renderFormSubtasks(section) {
   const subs = _formSubtasks[section];
   if (!subs.length) return '<div style="font-size:12px;color:var(--text-muted);padding:4px 2px">No subtasks yet.</div>';
   return subs.map((s, i) => {
-    const sds = s.done ? '' : dateStatus(s.dueDate);
+    const sds = s.done ? '' : dueColor(s.dueDate);
     return `
       <div class="modal-subtask-row ${s.done?'done':''}" data-sub-id="${s.id}">
         <input type="checkbox" ${s.done?'checked':''} onchange="formToggleSubtask('${section}','${s.id}')" title="Mark done">
@@ -2226,7 +2308,7 @@ function renderModalSubtasks(taskId) {
   const subs = t.subtasks || [];
   if (!subs.length) return '<div style="font-size:12px;color:var(--text-muted);padding:4px 2px">No subtasks yet.</div>';
   return subs.map((s, i) => {
-    const sds = s.done ? '' : dateStatus(s.dueDate);
+    const sds = s.done ? '' : dueColor(s.dueDate);
     return `
       <div class="modal-subtask-row ${s.done?'done':''}" data-sub-id="${s.id}">
         <input type="checkbox" ${s.done?'checked':''} onchange="modalToggleSubtask('${taskId}','${s.id}')" title="Mark done">
@@ -2543,6 +2625,19 @@ function renderSettingsContent() {
             Show upcoming hidden tasks
           </label>
         </div>
+      </div>
+      <div class="form-group" style="margin-top:16px">
+        <label>Clock</label>
+        <div style="display:flex;align-items:center;gap:6px;margin-top:8px">
+          ${[[false, '12-hour (4:00 PM)'], [true, '24-hour (16:00)']].map(([is24, label]) => {
+            const on = !!S.clock24 === is24;
+            return `<button onclick="S.clock24=${is24};saveState();switchSettingsTab('general')" style="
+              padding:6px 14px;font-size:12px;font-weight:600;border-radius:8px;cursor:pointer;
+              background:${on ? 'var(--accent)' : 'var(--surface2)'};
+              color:${on ? 'var(--on-accent)' : 'var(--text-muted)'};
+              border:2px solid ${on ? 'var(--accent)' : 'var(--border)'};">${label}</button>`;
+          }).join('')}
+        </div>
       </div>`;
   }
 
@@ -2569,8 +2664,19 @@ function renderSettingsContent() {
   if (_settingsTab === 'daily') {
     content = `
       <div class="form-group">
+        <label>Reset Time</label>
+        <div style="display:flex;align-items:center;gap:8px;margin-top:8px;font-size:13px;color:var(--text)">
+          Reset daily tasks at
+          <select id="daily-reset-select" class="select-sm" style="width:auto" onchange="setDailyResetTime(this.value)">
+            ${Array.from({ length: 96 }, (_, i) => i * 15).map(m =>
+              `<option value="${m}" ${dailyResetMinutes() === m ? 'selected' : ''}>${fmtClockTime(m)}</option>`).join('')}
+          </select>
+        </div>
+        <small style="margin-top:4px;display:block">Checkboxes clear and the order below is restored at this time each day. Change the clock format under General.</small>
+      </div>
+      <div class="form-group" style="margin-top:16px">
         <label>Reset Order</label>
-        <small style="margin-bottom:8px;display:block">This order is restored each morning when daily tasks reset.</small>
+        <small style="margin-bottom:8px;display:block">This order is restored each day when daily tasks reset.</small>
         ${S.dailyOrder.length === 0 ? '<span style="font-size:12px;color:var(--text-muted)">No daily tasks yet.</span>' :
           S.dailyOrder.map((id, i) => {
             const t = S.daily.find(d => d.id === id);
@@ -2667,6 +2773,26 @@ function renderSettingsContent() {
           }).join('')}
           <button class="btn-ghost btn-sm" onclick="resetPriorityColors()" style="align-self:flex-start;margin-top:2px">Reset to defaults</button>
         </div>
+        <div style="margin-top:16px;font-size:12px;font-weight:700;color:var(--text)">Due dates</div>
+        <label style="display:flex;align-items:center;gap:8px;margin-top:8px;font-weight:normal;cursor:pointer;text-transform:none;letter-spacing:0;font-size:13px;color:var(--text)">
+          <input type="checkbox" id="due-colors-toggle" style="width:auto" ${S.dueColors !== false ? 'checked' : ''}
+                 onchange="S.dueColors=this.checked;saveState();render();switchSettingsTab('visual')">
+          Color due dates as they get closer
+        </label>
+        <div style="font-size:11px;color:var(--text-muted);margin-top:4px">Overdue is always red. 0 days means due today, 1 means due by tomorrow.</div>
+        ${(() => {
+          const th = dueThresholds();
+          const num = (level, color) => `<input type="number" min="0" max="365" value="${th[level]}"
+                   id="due-${level}" onchange="setDueThreshold('${level}',this.value)"
+                   style="width:58px;font-size:12px;padding:3px 6px;border-left:3px solid ${color}">`;
+          return `<div style="display:flex;flex-direction:column;gap:8px;margin-top:8px;${S.dueColors === false ? 'opacity:.5;pointer-events:none' : ''}">
+            <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:12px;color:var(--text)">
+              <span style="color:var(--chip-today);font-weight:600">Orange</span> when due within ${num('soon', 'var(--chip-today)')} days,
+              <span style="color:var(--chip-tomorrow);font-weight:600">gold</span> within ${num('upcoming', 'var(--chip-tomorrow)')} days
+            </div>
+            <button class="btn-ghost btn-sm" onclick="resetDueThresholds()" style="align-self:flex-start;margin-top:2px">Reset to defaults (0 / 1 days)</button>
+          </div>`;
+        })()}
         <div style="margin-top:16px;font-size:12px;font-weight:700;color:var(--text)">Age chips</div>
         <label style="display:flex;align-items:center;gap:8px;margin-top:8px;font-weight:normal;cursor:pointer;text-transform:none;letter-spacing:0;font-size:13px;color:var(--text)">
           <input type="checkbox" id="age-colors-toggle" style="width:auto" ${S.ageColors !== false ? 'checked' : ''}
@@ -2711,6 +2837,8 @@ function backupTasks() {
     daily: S.daily,
     tagList: S.tagList,
     dailyLastReset: S.dailyLastReset,
+    dailyResetMinutes: S.dailyResetMinutes,
+    clock24: S.clock24,
     analyticsSnapshots: S.analyticsSnapshots,
     completedTaskLog: S.completedTaskLog,
     dailyOrder: S.dailyOrder,
@@ -2722,6 +2850,8 @@ function backupTasks() {
     headerFontSize: S.headerFontSize,
     fontFamily: S.fontFamily,
     ageColors: S.ageColors,
+    dueColors: S.dueColors,
+    dueThresholds: S.dueThresholds,
     ageThresholds: S.ageThresholds,
   };
   // Blob rather than a data: URL — data: URLs have browser length limits, and the
@@ -2760,6 +2890,10 @@ function restoreBackup(input) {
       if (data.headerFontSize) S.headerFontSize = data.headerFontSize;
       if (data.fontFamily)     S.fontFamily     = data.fontFamily;
       if (data.ageColors !== undefined) S.ageColors = !!data.ageColors;
+      if (data.dueColors !== undefined) S.dueColors = !!data.dueColors;
+      if (data.dueThresholds)  S.dueThresholds  = data.dueThresholds;
+      if (data.dailyResetMinutes !== undefined) S.dailyResetMinutes = data.dailyResetMinutes;
+      if (data.clock24 !== undefined) S.clock24 = !!data.clock24;
       if (data.ageThresholds)  S.ageThresholds  = data.ageThresholds;
       // Reconcile order with the restored daily list (self-heals older backups
       // that predate dailyOrder, and drops ids for daily items that are gone).
